@@ -1,0 +1,750 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		DS2001 /* DeepSeekCodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1001 /* DeepSeekCodeApp.swift */; };
+		DS2002 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1002 /* AppState.swift */; };
+		DS2003 /* ChatThread.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1003 /* ChatThread.swift */; };
+		DS2004 /* ChatMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1004 /* ChatMessage.swift */; };
+		DS2005 /* PlanItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1005 /* PlanItem.swift */; };
+		DS2006 /* DeepSeekClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1006 /* DeepSeekClient.swift */; };
+		DS2007 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1007 /* ContentView.swift */; };
+		DS2008 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1008 /* SidebarView.swift */; };
+		DS2009 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1009 /* ChatView.swift */; };
+		DS2010 /* MessageRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1010 /* MessageRowView.swift */; };
+		DS2011 /* ComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1011 /* ComposerView.swift */; };
+		DS2012 /* MarkdownTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1012 /* MarkdownTextView.swift */; };
+		DS2013 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1013 /* PlanView.swift */; };
+		DS2014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1014 /* SettingsView.swift */; };
+		DS2015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DS1015 /* Assets.xcassets */; };
+		DS2016 /* AgentModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1018 /* AgentModels.swift */; };
+		DS2017 /* TodoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1019 /* TodoItem.swift */; };
+		DS2018 /* ScheduledTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1020 /* ScheduledTask.swift */; };
+		DS2019 /* AgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1021 /* AgentTools.swift */; };
+		DS2020 /* ToolExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1022 /* ToolExecutor.swift */; };
+		DS2021 /* AgentRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1023 /* AgentRunner.swift */; };
+		DS2022 /* WorkspaceAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1024 /* WorkspaceAccess.swift */; };
+		DS2023 /* ScheduleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1025 /* ScheduleEngine.swift */; };
+		DS2024 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1026 /* Persistence.swift */; };
+		DS2025 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1027 /* Theme.swift */; };
+		DS2026 /* ToolCallCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1028 /* ToolCallCardView.swift */; };
+		DS2027 /* TodoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1029 /* TodoPanelView.swift */; };
+		DS2028 /* ScheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1030 /* ScheduleView.swift */; };
+		DS2029 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1031 /* Usage.swift */; };
+		DS2030 /* UsageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1032 /* UsageView.swift */; };
+		DS2031 /* RuntimeEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1033 /* RuntimeEvent.swift */; };
+		DS2032 /* TurnModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1034 /* TurnModels.swift */; };
+		DS2033 /* ReadTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1035 /* ReadTracker.swift */; };
+		DS2034 /* ToolHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1036 /* ToolHost.swift */; };
+		DS2035 /* TimelineProjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1037 /* TimelineProjector.swift */; };
+		DS2036 /* TurnTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1038 /* TurnTimelineView.swift */; };
+		DS2037 /* PhoneConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS1039 /* PhoneConnectionView.swift */; };
+		DS2039 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2038 /* Keychain.swift */; };
+		DS2041 /* FileChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2040 /* FileChange.swift */; };
+		DS2043 /* TaskRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2042 /* TaskRun.swift */; };
+		DS2045 /* Plugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2044 /* Plugin.swift */; };
+		DS2047 /* ToolApproval.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2046 /* ToolApproval.swift */; };
+		DS2049 /* PluginManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2048 /* PluginManager.swift */; };
+		DS2051 /* ToolResultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2050 /* ToolResultViews.swift */; };
+		DS2053 /* ChangesPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2052 /* ChangesPanelView.swift */; };
+		DS2055 /* PluginsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2054 /* PluginsView.swift */; };
+		DS2061 /* WorkspacePathResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2060 /* WorkspacePathResolver.swift */; };
+		DS3008 /* CommandSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3006 /* CommandSafetyTests.swift */; };
+		DS3009 /* WorkspacePathResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3007 /* WorkspacePathResolverTests.swift */; };
+		DS3010 /* AgentLoopIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3011 /* AgentLoopIntegrationTests.swift */; };
+		DS3021 /* CommandSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3020 /* CommandSafety.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		DS1001 /* DeepSeekCodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekCodeApp.swift; sourceTree = "<group>"; };
+		DS1002 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		DS1003 /* ChatThread.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatThread.swift; sourceTree = "<group>"; };
+		DS1004 /* ChatMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatMessage.swift; sourceTree = "<group>"; };
+		DS1005 /* PlanItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanItem.swift; sourceTree = "<group>"; };
+		DS1006 /* DeepSeekClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekClient.swift; sourceTree = "<group>"; };
+		DS1007 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		DS1008 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		DS1009 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		DS1010 /* MessageRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageRowView.swift; sourceTree = "<group>"; };
+		DS1011 /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
+		DS1012 /* MarkdownTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTextView.swift; sourceTree = "<group>"; };
+		DS1013 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+		DS1014 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DS1015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DS1016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DS1017 /* DeepSeekCode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeepSeekCode.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DS1018 /* AgentModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentModels.swift; sourceTree = "<group>"; };
+		DS1019 /* TodoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItem.swift; sourceTree = "<group>"; };
+		DS1020 /* ScheduledTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledTask.swift; sourceTree = "<group>"; };
+		DS1021 /* AgentTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentTools.swift; sourceTree = "<group>"; };
+		DS1022 /* ToolExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolExecutor.swift; sourceTree = "<group>"; };
+		DS1023 /* AgentRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentRunner.swift; sourceTree = "<group>"; };
+		DS1024 /* WorkspaceAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceAccess.swift; sourceTree = "<group>"; };
+		DS1025 /* ScheduleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleEngine.swift; sourceTree = "<group>"; };
+		DS1026 /* Persistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
+		DS1027 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		DS1028 /* ToolCallCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolCallCardView.swift; sourceTree = "<group>"; };
+		DS1029 /* TodoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoPanelView.swift; sourceTree = "<group>"; };
+		DS1030 /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleView.swift; sourceTree = "<group>"; };
+		DS1031 /* Usage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Usage.swift; sourceTree = "<group>"; };
+		DS1032 /* UsageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageView.swift; sourceTree = "<group>"; };
+		DS1033 /* RuntimeEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeEvent.swift; sourceTree = "<group>"; };
+		DS1034 /* TurnModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnModels.swift; sourceTree = "<group>"; };
+		DS1035 /* ReadTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadTracker.swift; sourceTree = "<group>"; };
+		DS1036 /* ToolHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolHost.swift; sourceTree = "<group>"; };
+		DS1037 /* TimelineProjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineProjector.swift; sourceTree = "<group>"; };
+		DS1038 /* TurnTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnTimelineView.swift; sourceTree = "<group>"; };
+		DS1039 /* PhoneConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnectionView.swift; sourceTree = "<group>"; };
+		DS2038 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		DS2040 /* FileChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileChange.swift; sourceTree = "<group>"; };
+		DS2042 /* TaskRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskRun.swift; sourceTree = "<group>"; };
+		DS2044 /* Plugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plugin.swift; sourceTree = "<group>"; };
+		DS2046 /* ToolApproval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolApproval.swift; sourceTree = "<group>"; };
+		DS2048 /* PluginManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginManager.swift; sourceTree = "<group>"; };
+		DS2050 /* ToolResultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolResultViews.swift; sourceTree = "<group>"; };
+		DS2052 /* ChangesPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangesPanelView.swift; sourceTree = "<group>"; };
+		DS2054 /* PluginsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsView.swift; sourceTree = "<group>"; };
+		DS2060 /* WorkspacePathResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspacePathResolver.swift; sourceTree = "<group>"; };
+		DS3002 /* DeepSeekCodeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeepSeekCodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DS3006 /* CommandSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSafetyTests.swift; sourceTree = "<group>"; };
+		DS3007 /* WorkspacePathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspacePathResolverTests.swift; sourceTree = "<group>"; };
+		DS3011 /* AgentLoopIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoopIntegrationTests.swift; sourceTree = "<group>"; };
+		DS3020 /* CommandSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSafety.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DS0013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DS3012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		DS0002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DS1017 /* DeepSeekCode.app */,
+				DS3002 /* DeepSeekCodeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DS0003 /* DeepSeekCode */ = {
+			isa = PBXGroup;
+			children = (
+				DS1001 /* DeepSeekCodeApp.swift */,
+				DS1002 /* AppState.swift */,
+				DS0004 /* Models */,
+				DS0005 /* Services */,
+				DS0006 /* Views */,
+				DS1015 /* Assets.xcassets */,
+				DS1016 /* Info.plist */,
+			);
+			path = DeepSeekCode;
+			sourceTree = "<group>";
+		};
+		DS0004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				DS2040 /* FileChange.swift */,
+				DS2042 /* TaskRun.swift */,
+				DS2044 /* Plugin.swift */,
+				DS1003 /* ChatThread.swift */,
+				DS1004 /* ChatMessage.swift */,
+				DS1005 /* PlanItem.swift */,
+				DS1033 /* RuntimeEvent.swift */,
+				DS1034 /* TurnModels.swift */,
+				DS1018 /* AgentModels.swift */,
+				DS1019 /* TodoItem.swift */,
+				DS1020 /* ScheduledTask.swift */,
+				DS1031 /* Usage.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		DS0005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				DS3020 /* CommandSafety.swift */,
+				DS2038 /* Keychain.swift */,
+				DS2046 /* ToolApproval.swift */,
+				DS2048 /* PluginManager.swift */,
+				DS1006 /* DeepSeekClient.swift */,
+				DS1021 /* AgentTools.swift */,
+				DS1022 /* ToolExecutor.swift */,
+				DS1023 /* AgentRunner.swift */,
+				DS1024 /* WorkspaceAccess.swift */,
+				DS2060 /* WorkspacePathResolver.swift */,
+				DS1025 /* ScheduleEngine.swift */,
+				DS1026 /* Persistence.swift */,
+				DS1035 /* ReadTracker.swift */,
+				DS1036 /* ToolHost.swift */,
+				DS1037 /* TimelineProjector.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		DS0006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				DS2056 /* Changes */,
+				DS2057 /* Plugins */,
+				DS1007 /* ContentView.swift */,
+				DS0007 /* Sidebar */,
+				DS0008 /* Chat */,
+				DS0009 /* Plan */,
+				DS0010 /* Settings */,
+				DS0021 /* Shared */,
+				DS0022 /* Todo */,
+				DS0023 /* Schedule */,
+				DS0024 /* Usage */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		DS0007 /* Sidebar */ = {
+			isa = PBXGroup;
+			children = (
+				DS1008 /* SidebarView.swift */,
+			);
+			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		DS0008 /* Chat */ = {
+			isa = PBXGroup;
+			children = (
+				DS2050 /* ToolResultViews.swift */,
+				DS1009 /* ChatView.swift */,
+				DS1010 /* MessageRowView.swift */,
+				DS1011 /* ComposerView.swift */,
+				DS1012 /* MarkdownTextView.swift */,
+				DS1028 /* ToolCallCardView.swift */,
+				DS1038 /* TurnTimelineView.swift */,
+			);
+			path = Chat;
+			sourceTree = "<group>";
+		};
+		DS0009 /* Plan */ = {
+			isa = PBXGroup;
+			children = (
+				DS1013 /* PlanView.swift */,
+			);
+			path = Plan;
+			sourceTree = "<group>";
+		};
+		DS0010 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				DS1014 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		DS0018 = {
+			isa = PBXGroup;
+			children = (
+				DS0003 /* DeepSeekCode */,
+				DS3013 /* DeepSeekCodeTests */,
+				DS0002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DS3013 /* DeepSeekCodeTests */ = {
+			isa = PBXGroup;
+			children = (
+				DS3006 /* CommandSafetyTests.swift */,
+				DS3007 /* WorkspacePathResolverTests.swift */,
+				DS3011 /* AgentLoopIntegrationTests.swift */,
+			);
+			path = DeepSeekCodeTests;
+			sourceTree = "<group>";
+		};
+		DS0021 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				DS1027 /* Theme.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		DS0022 /* Todo */ = {
+			isa = PBXGroup;
+			children = (
+				DS1029 /* TodoPanelView.swift */,
+			);
+			path = Todo;
+			sourceTree = "<group>";
+		};
+		DS0023 /* Schedule */ = {
+			isa = PBXGroup;
+			children = (
+				DS1030 /* ScheduleView.swift */,
+				DS1039 /* PhoneConnectionView.swift */,
+			);
+			path = Schedule;
+			sourceTree = "<group>";
+		};
+		DS0024 /* Usage */ = {
+			isa = PBXGroup;
+			children = (
+				DS1032 /* UsageView.swift */,
+			);
+			path = Usage;
+			sourceTree = "<group>";
+		};
+		DS2056 /* Changes */ = {
+			isa = PBXGroup;
+			children = (
+				DS2052 /* ChangesPanelView.swift */,
+			);
+			path = Changes;
+			sourceTree = "<group>";
+		};
+		DS2057 /* Plugins */ = {
+			isa = PBXGroup;
+			children = (
+				DS2054 /* PluginsView.swift */,
+			);
+			path = Plugins;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DS0001 /* DeepSeekCode */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DS0015 /* Build configuration list for PBXNativeTarget "DeepSeekCode" */;
+			buildPhases = (
+				DS0011 /* Sources */,
+				DS0012 /* Resources */,
+				DS0013 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeepSeekCode;
+			productName = DeepSeekCode;
+			productReference = DS1017 /* DeepSeekCode.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DS3001 /* DeepSeekCodeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DS3015 /* Build configuration list for PBXNativeTarget "DeepSeekCodeTests" */;
+			buildPhases = (
+				DS3014 /* Sources */,
+				DS3012 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DS3017 /* PBXTargetDependency */,
+			);
+			name = DeepSeekCodeTests;
+			productName = DeepSeekCodeTests;
+			productReference = DS3002 /* DeepSeekCodeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DS0018B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1700;
+				LastUpgradeCheck = 2640;
+				TargetAttributes = {
+					DS0001 = {
+						CreatedOnToolsVersion = 17.0;
+					};
+					DS3001 = {
+						CreatedOnToolsVersion = 17.0;
+						TestTargetID = DS0001;
+					};
+				};
+			};
+			buildConfigurationList = DS0014 /* Build configuration list for PBXProject "DeepSeekCode" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = DS0018;
+			productRefGroup = DS0002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DS0001 /* DeepSeekCode */,
+				DS3001 /* DeepSeekCodeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXContainerItemProxy section */
+		DS3016 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DS0018B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DS0001;
+			remoteInfo = DeepSeekCode;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		DS3017 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DS0001 /* DeepSeekCode */;
+			targetProxy = DS3016 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DS0012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DS2015 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DS0011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DS3021 /* CommandSafety.swift in Sources */,
+				DS2039 /* Keychain.swift in Sources */,
+				DS2041 /* FileChange.swift in Sources */,
+				DS2043 /* TaskRun.swift in Sources */,
+				DS2045 /* Plugin.swift in Sources */,
+				DS2047 /* ToolApproval.swift in Sources */,
+				DS2049 /* PluginManager.swift in Sources */,
+				DS2051 /* ToolResultViews.swift in Sources */,
+				DS2053 /* ChangesPanelView.swift in Sources */,
+				DS2055 /* PluginsView.swift in Sources */,
+				DS2001 /* DeepSeekCodeApp.swift in Sources */,
+				DS2002 /* AppState.swift in Sources */,
+				DS2003 /* ChatThread.swift in Sources */,
+				DS2004 /* ChatMessage.swift in Sources */,
+				DS2005 /* PlanItem.swift in Sources */,
+				DS2006 /* DeepSeekClient.swift in Sources */,
+				DS2007 /* ContentView.swift in Sources */,
+				DS2008 /* SidebarView.swift in Sources */,
+				DS2009 /* ChatView.swift in Sources */,
+				DS2010 /* MessageRowView.swift in Sources */,
+				DS2011 /* ComposerView.swift in Sources */,
+				DS2012 /* MarkdownTextView.swift in Sources */,
+				DS2013 /* PlanView.swift in Sources */,
+				DS2014 /* SettingsView.swift in Sources */,
+				DS2016 /* AgentModels.swift in Sources */,
+				DS2017 /* TodoItem.swift in Sources */,
+				DS2018 /* ScheduledTask.swift in Sources */,
+				DS2019 /* AgentTools.swift in Sources */,
+				DS2020 /* ToolExecutor.swift in Sources */,
+				DS2021 /* AgentRunner.swift in Sources */,
+				DS2022 /* WorkspaceAccess.swift in Sources */,
+				DS2023 /* ScheduleEngine.swift in Sources */,
+				DS2024 /* Persistence.swift in Sources */,
+				DS2025 /* Theme.swift in Sources */,
+				DS2026 /* ToolCallCardView.swift in Sources */,
+				DS2027 /* TodoPanelView.swift in Sources */,
+				DS2028 /* ScheduleView.swift in Sources */,
+				DS2029 /* Usage.swift in Sources */,
+				DS2030 /* UsageView.swift in Sources */,
+				DS2031 /* RuntimeEvent.swift in Sources */,
+				DS2032 /* TurnModels.swift in Sources */,
+				DS2033 /* ReadTracker.swift in Sources */,
+				DS2034 /* ToolHost.swift in Sources */,
+				DS2035 /* TimelineProjector.swift in Sources */,
+				DS2036 /* TurnTimelineView.swift in Sources */,
+				DS2037 /* PhoneConnectionView.swift in Sources */,
+				DS2061 /* WorkspacePathResolver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DS3014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DS3008 /* CommandSafetyTests.swift in Sources */,
+				DS3009 /* WorkspacePathResolverTests.swift in Sources */,
+				DS3010 /* AgentLoopIntegrationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		DS0016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		DS0017 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		DS0019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DeepSeekCode/DeepSeekCode.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeepSeekCode/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		DS0020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DeepSeekCode/DeepSeekCode.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeepSeekCode/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		DS3018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepSeekCode.app/Contents/MacOS/DeepSeekCode";
+			};
+			name = Debug;
+		};
+		DS3019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepSeekCode.app/Contents/MacOS/DeepSeekCode";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		DS0014 /* Build configuration list for PBXProject "DeepSeekCode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DS0016 /* Debug */,
+				DS0017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DS0015 /* Build configuration list for PBXNativeTarget "DeepSeekCode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DS0019 /* Debug */,
+				DS0020 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DS3015 /* Build configuration list for PBXNativeTarget "DeepSeekCodeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DS3018 /* Debug */,
+				DS3019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DS0018B /* Project object */;
+}
