@@ -8,6 +8,31 @@ Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/00-hero-chat-plan.png" width="820" alt="Agent chat with plan panel">
+</p>
+<p align="center"><em>Agent chat, tool calls, and plan / goal panel.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/01-browser.png" width="400" alt="Built-in browser">
+  <img src="docs/screenshots/05-terminal.png" width="400" alt="Built-in terminal">
+</p>
+<p align="center"><em>In-app browser for local dev servers; terminal alongside chat.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/02-phone-connection.png" width="400" alt="Phone connection">
+  <img src="docs/screenshots/04-schedule.png" width="400" alt="Scheduled tasks">
+</p>
+<p align="center"><em>Feishu / Lark / WeChat / OpenClaw bridges; cron-like automation.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/03-plugins.png" width="400" alt="Plugins and tool permissions">
+  <img src="docs/screenshots/06-settings.png" width="400" alt="Workspace permissions">
+</p>
+<p align="center"><em>Built-in tools and plugin marketplace; workspace access and approvals.</em></p>
+
 ## Features
 
 | Area | What you get |

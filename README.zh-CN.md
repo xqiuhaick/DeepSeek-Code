@@ -8,6 +8,31 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
+## 界面预览
+
+<p align="center">
+  <img src="docs/screenshots/00-hero-chat-plan.png" width="820" alt="智能体对话与计划面板">
+</p>
+<p align="center"><em>智能体对话、工具调用与计划 / 目标面板。</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/01-browser.png" width="400" alt="内置浏览器">
+  <img src="docs/screenshots/05-terminal.png" width="400" alt="内置终端">
+</p>
+<p align="center"><em>右侧内置浏览器预览本地 dev server；内置终端与对话并排。</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/02-phone-connection.png" width="400" alt="手机连接">
+  <img src="docs/screenshots/04-schedule.png" width="400" alt="定时任务">
+</p>
+<p align="center"><em>飞书 / Lark / 微信 / OpenClaw 手机连接；自动化定时任务。</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/03-plugins.png" width="400" alt="插件与工具权限">
+  <img src="docs/screenshots/06-settings.png" width="400" alt="权限与审批设置">
+</p>
+<p align="center"><em>内置工具与插件市场；工作区权限与审批策略。</em></p>
+
 ## 功能概览
 
 | 模块 | 能力 |
