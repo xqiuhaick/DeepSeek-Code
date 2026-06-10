@@ -11,9 +11,9 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/screenshots/00-hero-chat-plan.png" width="820" alt="智能体对话与计划面板">
+  <img src="docs/screenshots/00-hero.png" width="820" alt="新对话主界面">
 </p>
-<p align="center"><em>智能体对话、工具调用与计划 / 目标面板。</em></p>
+<p align="center"><em>新对话主界面：快捷入口、90 天用量热力图与工作区上下文。</em></p>
 
 <p align="center">
   <img src="docs/screenshots/01-browser.png" width="400" alt="内置浏览器">

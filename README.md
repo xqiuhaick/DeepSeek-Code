@@ -11,9 +11,9 @@ Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/00-hero-chat-plan.png" width="820" alt="Agent chat with plan panel">
+  <img src="docs/screenshots/00-hero.png" width="820" alt="New chat home screen">
 </p>
-<p align="center"><em>Agent chat, tool calls, and plan / goal panel.</em></p>
+<p align="center"><em>New chat home: quick starters, 90-day usage heatmap, and workspace context.</em></p>
 
 <p align="center">
   <img src="docs/screenshots/01-browser.png" width="400" alt="Built-in browser">
