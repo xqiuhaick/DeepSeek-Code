@@ -34,6 +34,11 @@ Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs
 </p>
 <p align="center"><em>Built-in tools and plugin marketplace; workspace access and approvals.</em></p>
 
+<p align="center">
+  <img src="docs/screenshots/07-approval.png" width="520" alt="Command approval prompt">
+</p>
+<p align="center"><em>Command approval card: allow once, always allow similar commands, or deny and guide the agent.</em></p>
+
 ## Features
 
 | Area | What you get |
@@ -97,7 +102,7 @@ xcodebuild -scheme DeepSeekCode -configuration Debug build
 - **Approve edits & commands** — reads auto-run; writes and shell commands need approval (safe commands like `git status` may auto-run)
 - **Approve everything** — every tool call requires approval
 
-Dangerous shell patterns (`rm`, `sudo`, `git push`, etc.) always require approval regardless of policy.
+Dangerous shell patterns (`rm`, `sudo`, `git push`, etc.) always require approval regardless of policy. See the command approval card screenshot above.
 
 ## MCP & Skills
 

@@ -34,6 +34,11 @@
 </p>
 <p align="center"><em>内置工具与插件市场；工作区权限与审批策略。</em></p>
 
+<p align="center">
+  <img src="docs/screenshots/07-approval.png" width="520" alt="命令审批交互">
+</p>
+<p align="center"><em>命令审批卡片：允许一次、始终允许同类命令，或拒绝并指导 Agent 调整。</em></p>
+
 ## 功能概览
 
 | 模块 | 能力 |
@@ -97,7 +102,7 @@ xcodebuild -scheme DeepSeekCode -configuration Debug build
 - **编辑与命令需批** — 读取自动执行；写入和 Shell 命令需审批（`git status` 等安全命令可能自动通过）
 - **全部需批** — 每次工具调用都需要审批
 
-无论策略如何，危险 Shell 模式（`rm`、`sudo`、`git push` 等）始终需要审批。
+无论策略如何，危险 Shell 模式（`rm`、`sudo`、`git push` 等）始终需要审批。交互样式见上文「命令审批卡片」截图。
 
 ## MCP 与 Skills
 
