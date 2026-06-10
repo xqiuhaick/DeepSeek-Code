@@ -7,52 +7,106 @@ struct ContentView: View {
     var body: some View {
         @Bindable var appState = appState
 
-        Group {
-            if appState.showSettingsPanel {
-                // Settings take over the whole window (its own sidebar sits directly
-                // under the traffic lights), replacing the chat split view entirely.
-                SettingsView()
-            } else if appState.showPluginsPanel {
-                // Plugins management takes over the whole window, same as Settings.
-                PluginsView()
-            } else {
-                // Custom HStack layout — same structure as SettingsView — so the only
-                // sidebar control is our toolbar button. (NavigationSplitView used to
-                // auto-inject a second, system-style sidebar toggle.)
-                HStack(spacing: 0) {
-                    if appState.showSidebar {
-                        SidebarView()
-                            .frame(width: 300)
-                            .transition(.move(edge: .leading).combined(with: .opacity))
-                    }
-                    Group {
-                        if let thread = appState.selectedThread {
-                            ChatView(thread: thread)
-                                .id(thread.id)
-                        } else {
-                            WelcomeView()
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.appBackground)
+        HStack(spacing: 0) {
+            if appState.showSidebar {
+                SidebarView()
+                    .frame(width: appState.sidebarWidth)
+                    .background(Theme.sidebarBackground)
+
+                PanelDivider()
+                SidebarResizeHandle()
+            }
+
+            ZStack {
+                VStack(spacing: 0) {
+                    WindowTitleBar()
+                    detailContent
+                }
+                if appState.showSettingsPanel {
+                    SettingsView()
+                        .transition(.opacity)
+                        .zIndex(1)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.appBackground)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                ToolbarIconButton(systemImage: "sidebar.leading", help: "侧边栏") {
-                    toggleSidebar()
-                }
+        .background(WindowChromeConfigurator())
+        .ignoresSafeArea(.container, edges: .top)
+        .toolbar(.hidden, for: .windowToolbar)
+        .overlay {
+            if appState.showConversationSearch {
+                ConversationSearchOverlay()
+                    .transition(.opacity)
+                    .zIndex(100)
             }
         }
+        .animation(.easeOut(duration: 0.18), value: appState.showConversationSearch)
         .animation(.easeOut(duration: 0.18), value: appState.showSettingsPanel)
+        .animation(.easeOut(duration: 0.18), value: appState.showPluginsPanel)
+        .animation(.easeOut(duration: 0.18), value: appState.showAutomationPanel)
+        .animation(.easeOut(duration: 0.18), value: appState.showPhoneConnectionPanel)
+        .animation(.easeOut(duration: 0.18), value: appState.showSidebar)
     }
 
-    private func toggleSidebar() {
-        withAnimation(.easeOut(duration: 0.18)) {
-            appState.showSidebar.toggle()
+    @ViewBuilder
+    private var detailContent: some View {
+        if appState.showPluginsPanel {
+            PluginsView()
+        } else if appState.showAutomationPanel {
+            ScheduleView()
+        } else if appState.showPhoneConnectionPanel {
+            PhoneConnectionPanelView()
+        } else if let thread = appState.selectedThread {
+            ChatView(thread: thread)
+                .id(thread.id)
+        } else {
+            WelcomeView()
         }
+    }
+}
+
+// MARK: - Sidebar resize
+
+private struct SidebarResizeHandle: View {
+    @Environment(AppState.self) private var appState
+    @State private var widthAtDragStart: CGFloat?
+    @State private var hovering = false
+
+    var body: some View {
+        ZStack {
+            Color.clear
+            if hovering {
+                PanelDivider()
+            }
+        }
+        .frame(width: 5)
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+            .onHover { inside in
+                hovering = inside
+                if inside {
+                    NSCursor.resizeLeftRight.push()
+                } else {
+                    NSCursor.pop()
+                }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { value in
+                        if widthAtDragStart == nil {
+                            widthAtDragStart = appState.sidebarWidth
+                        }
+                        let proposed = (widthAtDragStart ?? appState.sidebarWidth) + value.translation.width
+                        appState.setSidebarWidth(proposed, persistToDisk: false)
+                    }
+                    .onEnded { _ in
+                        widthAtDragStart = nil
+                        appState.persistSidebarWidth()
+                    }
+            )
+            .help("拖拽调节侧栏宽度")
     }
 }
 
@@ -113,7 +167,7 @@ struct WelcomeView: View {
             Button { appState.newThread(mode: .code) } label: {
                 Label("新对话", systemImage: "plus.bubble")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+                    .foregroundStyle(Theme.approvalPrimaryLabel)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 11)
                     .background(Theme.accent, in: Capsule())

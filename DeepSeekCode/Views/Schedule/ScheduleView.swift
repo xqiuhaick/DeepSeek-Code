@@ -5,31 +5,13 @@ import SwiftUI
 
 struct ScheduleView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.dismiss) private var dismiss
     @State private var editing: ScheduledTask?
     @State private var showingEditor = false
     @State private var viewingRuns: ScheduledTask?
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 12) {
-                HStack {
-                    Label("自动化任务", systemImage: "clock.badge.checkmark")
-                        .font(.system(size: 15, weight: .semibold))
-                    Spacer()
-                    Button {
-                        editing = nil
-                        showingEditor = true
-                    } label: {
-                        Label("新建任务", systemImage: "plus")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                }
-
-                PhoneConnectionView(compact: true)
-            }
-            .padding(16)
+            header
             Divider()
 
             if appState.scheduledTasks.isEmpty {
@@ -40,7 +22,10 @@ struct ScheduleView: View {
                         TaskRow(task: task,
                                 lastRun: appState.runs(for: task.id).first,
                                 onToggle: { toggle(task) },
-                                onRun: { appState.runScheduledTask(task); dismiss() },
+                                onRun: {
+                                    appState.runScheduledTask(task)
+                                    appState.navigateBack()
+                                },
                                 onEdit: { editing = task; showingEditor = true },
                                 onHistory: { viewingRuns = task },
                                 onDelete: { appState.deleteScheduledTask(task) })
@@ -51,16 +36,30 @@ struct ScheduleView: View {
 
             Divider()
             HStack {
-                Text("任务在应用打开时运行。")
+                Toggle("后台守护进程", isOn: Binding(
+                    get: { appState.agentSettings.backgroundScheduleEnabled },
+                    set: { enabled in
+                        appState.agentSettings.backgroundScheduleEnabled = enabled
+                        if enabled {
+                            let secret = UserDefaults.standard.string(forKey: "ds_scheduleSecret") ?? UUID().uuidString
+                            UserDefaults.standard.set(secret, forKey: "ds_scheduleSecret")
+                            try? BackgroundScheduleService.install(secret: secret)
+                        } else {
+                            BackgroundScheduleService.uninstall()
+                        }
+                    }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                Text(BackgroundScheduleService.isInstalled ? "LaunchAgent 已安装" : "应用打开时运行")
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
                 Spacer()
-                Button("完成") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
             }
             .padding(12)
         }
-        .frame(width: 580, height: 520)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.appBackground)
         .sheet(isPresented: $showingEditor) {
             TaskEditorView(existing: editing) { task in
                 if appState.scheduledTasks.contains(where: { $0.id == task.id }) {
@@ -75,20 +74,72 @@ struct ScheduleView: View {
         }
     }
 
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("自动化")
+                    .font(.system(size: 28, weight: .semibold))
+                Text("按计划或按需运行聊天。")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                editing = nil
+                showingEditor = true
+            } label: {
+                Label("新建任务", systemImage: "plus")
+                    .font(.system(size: 13, weight: .medium))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Theme.subtleFill, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+    }
+
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "clock.badge.questionmark")
-                .font(.system(size: 40))
+        VStack(spacing: 16) {
+            Image(systemName: "clock")
+                .font(.system(size: 44, weight: .light))
                 .foregroundStyle(.tertiary)
-            Text("暂无自动化任务")
+            Text("创建首个自动化")
                 .font(.title3).fontWeight(.medium)
             Text("创建一个周期性的提示词，让智能体自动运行——每日站会、依赖检查、报告生成等。")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 360)
+
+            HStack(spacing: 10) {
+                quickStartButton("每日简报") { createQuickTask(name: "每日简报", prompt: "总结今天的工作进展和待办事项。") }
+                quickStartButton("每周回顾") { createQuickTask(name: "每周回顾", prompt: "回顾本周完成的工作、遇到的问题和下周计划。") }
+                quickStartButton("项目监控") { createQuickTask(name: "项目监控", prompt: "检查项目的构建状态、依赖更新和待修复问题。") }
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func quickStartButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Theme.subtleFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func createQuickTask(name: String, prompt: String) {
+        let task = ScheduledTask(name: name, prompt: prompt, recurrence: .daily(hour: 9, minute: 0))
+        appState.addScheduledTask(task)
+        editing = task
+        showingEditor = true
     }
 
     private func toggle(_ task: ScheduledTask) {
@@ -312,6 +363,7 @@ private struct TaskEditorView: View {
     @State private var hour = 9
     @State private var minute = 0
     @State private var weekday = 2
+    @State private var atDate = Date()
     @State private var workspacePath: String?
     @State private var enabled = true
     @State private var maxRetries = 0
@@ -322,96 +374,196 @@ private struct TaskEditorView: View {
         case hourly = "每小时"
         case daily = "每天"
         case weekly = "每周"
+        case at = "一次性"
         var id: String { rawValue }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Text(existing == nil ? "新建自动化任务" : "编辑自动化任务")
-                .font(.headline)
-                .padding(.top, 16)
+                .font(.system(size: 16, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
 
-            Form {
-                Section {
-                    TextField("名称", text: $name)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("提示词").font(.caption).foregroundStyle(.secondary)
-                        TextEditor(text: $prompt)
-                            .font(.system(size: 13))
-                            .frame(height: 90)
-                            .scrollContentBackground(.hidden)
-                            .padding(6)
-                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.cardBorder))
-                    }
-                }
-
-                Section("调度") {
-                    Picker("重复", selection: $kind) {
-                        ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    switch kind {
-                    case .everyMinutes:
-                        Stepper("每 \(minutes) 分钟", value: $minutes, in: 1...1440, step: 5)
-                    case .hourly:
-                        EmptyView()
-                    case .daily:
-                        timePickers
-                    case .weekly:
-                        Picker("星期", selection: $weekday) {
-                            ForEach(1...7, id: \.self) { Text(Recurrence.weekdayName($0)).tag($0) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    editorCard(title: "基本信息") {
+                        themedField("名称", text: $name)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("提示词")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.secondary)
+                            TextEditor(text: $prompt)
+                                .font(.system(size: 13))
+                                .scrollContentBackground(.hidden)
+                                .frame(height: 90)
+                                .padding(8)
+                                .background(Theme.sidebarBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .stroke(Theme.hairline, lineWidth: 1)
+                                )
                         }
-                        timePickers
                     }
-                }
 
-                Section("工作区") {
-                    HStack {
-                        Text(WorkspaceAccess.label(for: workspacePath))
-                            .foregroundStyle(workspacePath == nil ? .secondary : .primary)
-                        Spacer()
-                        if workspacePath != nil {
-                            Button("清除") { workspacePath = nil }.controlSize(.small)
+                    editorCard(title: "调度") {
+                        menuPickerRow(label: "重复", selection: $kind, items: Kind.allCases) { $0.rawValue }
+                        switch kind {
+                        case .everyMinutes:
+                            stepperRow(label: "间隔", value: $minutes, range: 1...1440, step: 5, suffix: "分钟")
+                        case .hourly:
+                            EmptyView()
+                        case .daily:
+                            timePickers
+                        case .weekly:
+                            menuPickerRow(label: "星期", selection: $weekday, items: Array(1...7)) { Recurrence.weekdayName($0) }
+                            timePickers
+                        case .at:
+                            DatePicker("执行时间", selection: $atDate)
+                                .datePickerStyle(.compact)
+                                .labelsHidden()
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        Button("选择…") {
-                            if let path = WorkspaceAccess.pickFolder() { workspacePath = path }
+                    }
+
+                    editorCard(title: "工作区") {
+                        HStack(spacing: 8) {
+                            Text(WorkspaceAccess.label(for: workspacePath))
+                                .font(.system(size: 13))
+                                .foregroundStyle(workspacePath == nil ? .secondary : .primary)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            if workspacePath != nil {
+                                Button("清除") { workspacePath = nil }
+                                    .buttonStyle(ApprovalSecondaryButtonStyle())
+                            }
+                            Button("选择…") {
+                                if let path = WorkspaceAccess.pickFolder() { workspacePath = path }
+                            }
+                            .buttonStyle(ApprovalSecondaryButtonStyle())
                         }
-                        .controlSize(.small)
+                    }
+
+                    editorCard(title: "失败重试") {
+                        stepperRow(label: "最多重试", value: $maxRetries, range: 0...10, suffix: "次")
+                        if maxRetries > 0 {
+                            stepperRow(label: "每次间隔", value: $retryDelayMinutes, range: 1...120, suffix: "分钟")
+                        }
+                    }
+
+                    editorCard {
+                        Toggle("启用", isOn: $enabled)
+                            .toggleStyle(.switch)
                     }
                 }
-
-                Section("失败重试") {
-                    Stepper("最多重试 \(maxRetries) 次", value: $maxRetries, in: 0...10)
-                    if maxRetries > 0 {
-                        Stepper("每次间隔 \(retryDelayMinutes) 分钟", value: $retryDelayMinutes, in: 1...120, step: 1)
-                    }
-                }
-
-                Section {
-                    Toggle("启用", isOn: $enabled)
-                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 16)
             }
-            .formStyle(.grouped)
 
-            Divider()
-            HStack {
+            Divider().opacity(0.5)
+
+            HStack(spacing: 10) {
                 Button("取消") { dismiss() }
-                Spacer()
+                    .buttonStyle(ApprovalSecondaryButtonStyle())
+                Spacer(minLength: 8)
                 Button("保存") { save() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(ApprovalPrimaryButtonStyle())
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty ||
                               prompt.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .padding(12)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(Theme.sheetBackground)
         }
         .frame(width: 460, height: 560)
+        .background(Theme.appBackground)
         .onAppear(perform: load)
     }
 
-    private var timePickers: some View {
+    private func editorCard<Content: View>(title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let title {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            content()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.panelBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        )
+    }
+
+    private func themedField(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text)
+            .textFieldStyle(.plain)
+            .font(.system(size: 13))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Theme.sidebarBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Theme.hairline, lineWidth: 1)
+            )
+    }
+
+    private func menuPickerRow<Value: Hashable>(
+        label: String,
+        selection: Binding<Value>,
+        items: [Value],
+        title: @escaping (Value) -> String
+    ) -> some View {
         HStack {
-            Picker("时", selection: $hour) { ForEach(0..<24, id: \.self) { Text(String(format: "%02d", $0)).tag($0) } }
-            Picker("分", selection: $minute) { ForEach(0..<60, id: \.self) { Text(String(format: "%02d", $0)).tag($0) } }
+            Text(label)
+                .font(.system(size: 13, weight: .medium))
+            Spacer(minLength: 8)
+            Picker(label, selection: selection) {
+                ForEach(items, id: \.self) { item in
+                    Text(title(item)).tag(item)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Theme.sidebarBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Theme.hairline, lineWidth: 1)
+            )
+        }
+    }
+
+    private func stepperRow(
+        label: String,
+        value: Binding<Int>,
+        range: ClosedRange<Int>,
+        step: Int = 1,
+        suffix: String
+    ) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 13, weight: .medium))
+            Spacer(minLength: 8)
+            Text("\(value.wrappedValue) \(suffix)")
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            Stepper("", value: value, in: range, step: step)
+                .labelsHidden()
+        }
+    }
+
+    private var timePickers: some View {
+        HStack(spacing: 10) {
+            menuPickerRow(label: "时", selection: $hour, items: Array(0..<24)) { String(format: "%02d", $0) }
+            menuPickerRow(label: "分", selection: $minute, items: Array(0..<60)) { String(format: "%02d", $0) }
         }
     }
 
@@ -428,6 +580,7 @@ private struct TaskEditorView: View {
         case .hourly: kind = .hourly
         case .daily(let h, let mn): kind = .daily; hour = h; minute = mn
         case .weekly(let wd, let h, let mn): kind = .weekly; weekday = wd; hour = h; minute = mn
+        case .at(let date): kind = .at; atDate = date
         }
     }
 
@@ -438,6 +591,7 @@ private struct TaskEditorView: View {
         case .hourly:       recurrence = .hourly
         case .daily:        recurrence = .daily(hour: hour, minute: minute)
         case .weekly:       recurrence = .weekly(weekday: weekday, hour: hour, minute: minute)
+        case .at:           recurrence = .at(atDate)
         }
         var task = existing ?? ScheduledTask(name: "", prompt: "", recurrence: recurrence)
         task.name = name

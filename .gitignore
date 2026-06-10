@@ -1,3 +1,37 @@
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode
+build/
+DerivedData/
 *.xcuserstate
 xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Secrets & local config
+.env
+.env.*
+*.local
+secrets.json
+
+# Scratch / personal artifacts
+tmp/
+output/
+
+# IDE
+.idea/
+*.swp
+*~

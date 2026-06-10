@@ -16,6 +16,16 @@ enum RuntimeEventKind: String, Codable, CaseIterable {
     case planUpdated
     case threadForked
     case threadArchived
+
+    /// High-frequency deltas during streaming; timeline refresh is throttled for these.
+    var isStreamingDelta: Bool {
+        switch self {
+        case .assistantTextDelta, .assistantReasoningDelta, .toolOutputDelta:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 struct RuntimeEvent: Identifiable, Codable, Hashable {

@@ -12,6 +12,10 @@ struct TodoPanelView: View {
 
     private var done: Int { thread.todos.filter { $0.status == .completed }.count }
 
+    private var agentRepliedWithoutPlan: Bool {
+        thread.messages.contains { $0.role == .assistant && !$0.content.isEmpty }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -33,8 +37,8 @@ struct TodoPanelView: View {
 
             addBar
         }
-        .frame(minWidth: 300, idealWidth: 320, maxWidth: 340)
-        .background(Theme.panelBackground)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.sheetBackground)
     }
 
     private var header: some View {
@@ -47,13 +51,6 @@ struct TodoPanelView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
-            Button {
-                withAnimation(.easeOut(duration: 0.18)) { appState.showPlanPanel = false }
-            } label: {
-                Image(systemName: "sidebar.right").foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help("收起面板")
         }
         .frame(height: 50)
         .padding(.horizontal, 16)
@@ -67,10 +64,17 @@ struct TodoPanelView: View {
             Text("暂无任务")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-            Text("智能体工作时会自动填充，\n你也可以在下方手动添加。")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
+            if agentRepliedWithoutPlan {
+                Text("模型已在对话中回复，但未写入任务列表。\n发送「把计划写入面板」或手动添加。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("智能体工作时会自动填充，\n你也可以在下方手动添加。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

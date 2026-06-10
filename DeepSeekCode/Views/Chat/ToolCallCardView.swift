@@ -144,15 +144,12 @@ struct ToolCallCardView: View {
             }
             HStack(spacing: 8) {
                 Button("批准") { appState.respond(to: invocation, decision: .approve) }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                    .buttonStyle(ApprovalPrimaryButtonStyle())
                     .keyboardShortcut(.return, modifiers: [])
                 Button("始终允许") { appState.respond(to: invocation, decision: .approveAlways) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(ApprovalSecondaryButtonStyle())
                 Button("拒绝") { appState.respond(to: invocation, decision: .deny) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(ApprovalSecondaryButtonStyle())
                 Spacer()
             }
         }
@@ -220,7 +217,8 @@ struct ToolCallCardView: View {
             let old = invocation.call.string("old_string") ?? ""
             let new = invocation.call.string("new_string") ?? ""
             return "- \(old.prefix(200))\n+ \(new.prefix(200))"
-        case .grep:       return invocation.call.string("pattern").map { "/\($0)/" }
+        case .grep:        return invocation.call.string("pattern").map { "/\($0)/" }
+        case .computerUse: return invocation.call.string("task")
         default:
             let args = invocation.call.arguments
             return args == "{}" ? nil : args

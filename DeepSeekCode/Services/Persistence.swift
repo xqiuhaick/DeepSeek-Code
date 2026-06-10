@@ -91,6 +91,14 @@ enum Persistence {
         var compactionSummary: String?
         var compactedThroughIndex: Int?
         var fileChanges: [FileChange]?
+        var goal: String?
+        var goalPaused: Bool?
+        var reviewFindings: [CodeReviewFinding]?
+        var hasUnread: Bool?
+        var clawChannelId: UUID?
+        var forkParentId: UUID?
+        var sideConversationParentId: UUID?
+        var isArchived: Bool?
     }
 
     // MARK: Directory
@@ -106,6 +114,30 @@ enum Persistence {
     private static var tasksURL: URL { dir.appendingPathComponent("tasks.json") }
     private static var taskRunsURL: URL { dir.appendingPathComponent("task_runs.json") }
     private static var projectsURL: URL { dir.appendingPathComponent("projects.json") }
+    private static var sidebarStateURL: URL { dir.appendingPathComponent("sidebar_state.json") }
+
+    struct SidebarState: Codable {
+        var pinnedThreadIds: [UUID]
+        var projectLabels: [String: String]
+        var hiddenProjectPaths: [String]
+
+        init(
+            pinnedThreadIds: [UUID],
+            projectLabels: [String: String],
+            hiddenProjectPaths: [String] = []
+        ) {
+            self.pinnedThreadIds = pinnedThreadIds
+            self.projectLabels = projectLabels
+            self.hiddenProjectPaths = hiddenProjectPaths
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            pinnedThreadIds = try container.decode([UUID].self, forKey: .pinnedThreadIds)
+            projectLabels = try container.decode([String: String].self, forKey: .projectLabels)
+            hiddenProjectPaths = try container.decodeIfPresent([String].self, forKey: .hiddenProjectPaths) ?? []
+        }
+    }
     private static var pluginsURL: URL { dir.appendingPathComponent("plugins.json") }
     private static var pluginLogURL: URL { dir.appendingPathComponent("plugin_runlog.json") }
 
@@ -119,11 +151,52 @@ enum Persistence {
         read([String].self, from: projectsURL) ?? []
     }
 
+    static func saveSidebarState(_ state: SidebarState) {
+        write(state, to: sidebarStateURL)
+    }
+
+    static func loadSidebarState() -> SidebarState {
+        read(SidebarState.self, from: sidebarStateURL)
+            ?? SidebarState(pinnedThreadIds: [], projectLabels: [:])
+    }
+
     // MARK: Threads
 
     @MainActor
-    static func saveThreads(_ threads: [ChatThread]) {
-        let snapshots = threads.map { thread -> ThreadSnapshot in
+    private static var pendingThreadSave: DispatchWorkItem?
+
+    @MainActor
+    static func saveThreads(_ threads: [ChatThread], synchronous: Bool = false) {
+        let snapshots = threadSnapshots(from: threads)
+        pendingThreadSave?.cancel()
+        let url = threadsURL
+        let encodeAndWrite = {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            guard let data = try? encoder.encode(snapshots) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
+        if synchronous {
+            if Thread.isMainThread {
+                let semaphore = DispatchSemaphore(value: 0)
+                DispatchQueue.global(qos: .utility).async {
+                    encodeAndWrite()
+                    semaphore.signal()
+                }
+                semaphore.wait()
+            } else {
+                encodeAndWrite()
+            }
+        } else {
+            let work = DispatchWorkItem(block: encodeAndWrite)
+            pendingThreadSave = work
+            DispatchQueue.global(qos: .utility).async(execute: work)
+        }
+    }
+
+    @MainActor
+    private static func threadSnapshots(from threads: [ChatThread]) -> [ThreadSnapshot] {
+        threads.map { thread in
             ThreadSnapshot(
                 id: thread.id,
                 title: thread.title,
@@ -150,7 +223,7 @@ enum Persistence {
                         images: msg.images.isEmpty ? nil : msg.images
                     )
                 },
-                events: thread.events.map {
+                events: thread.events.filter { !$0.kind.isStreamingDelta }.map {
                     RuntimeEventSnapshot(
                         id: $0.id,
                         turnID: $0.turnID,
@@ -169,41 +242,22 @@ enum Persistence {
                         metadata: $0.metadata
                     )
                 },
-                turns: thread.turns.map {
-                    TurnSnapshot(
-                        id: $0.id,
-                        index: $0.index,
-                        startedAt: $0.startedAt,
-                        endedAt: $0.endedAt,
-                        state: $0.state.rawValue,
-                        messageIDs: $0.messageIDs,
-                        blocks: $0.blocks.map {
-                            TurnBlockSnapshot(
-                                id: $0.id,
-                                kind: $0.kind.rawValue,
-                                messageID: $0.messageID,
-                                eventID: $0.eventID,
-                                title: $0.title,
-                                text: $0.text,
-                                isStreaming: $0.isStreaming,
-                                summary: $0.summary,
-                                detail: $0.detail,
-                                diffText: $0.diffText,
-                                toolCall: $0.toolCall,
-                                timestamp: $0.timestamp
-                            )
-                        },
-                        eventIDs: $0.eventIDs,
-                        summary: $0.summary
-                    )
-                },
+                // Turns are re-projected on load; omitting them cuts RAM, CPU, and file size.
+                turns: nil,
                 todos: thread.todos.map { TodoSnapshot(id: $0.id, title: $0.title, status: $0.status.rawValue) },
                 compactionSummary: thread.compactionSummary,
                 compactedThroughIndex: thread.compactedThroughIndex,
-                fileChanges: thread.fileChanges.isEmpty ? nil : thread.fileChanges
+                fileChanges: thread.fileChanges.isEmpty ? nil : thread.fileChanges,
+                goal: thread.goal,
+                goalPaused: thread.goalPaused ? true : nil,
+                reviewFindings: thread.reviewFindings.isEmpty ? nil : thread.reviewFindings,
+                hasUnread: thread.hasUnread ? true : nil,
+                clawChannelId: thread.clawChannelId,
+                forkParentId: thread.forkParentId,
+                sideConversationParentId: thread.sideConversationParentId,
+                isArchived: thread.isArchived ? true : nil
             )
         }
-        write(snapshots, to: threadsURL)
     }
 
     @MainActor
@@ -224,6 +278,14 @@ enum Persistence {
             thread.compactionSummary = snap.compactionSummary
             thread.compactedThroughIndex = snap.compactedThroughIndex ?? 0
             thread.fileChanges = snap.fileChanges ?? []
+            thread.goal = snap.goal
+            thread.goalPaused = snap.goalPaused ?? false
+            thread.reviewFindings = snap.reviewFindings ?? []
+            thread.hasUnread = snap.hasUnread ?? false
+            thread.clawChannelId = snap.clawChannelId
+            thread.forkParentId = snap.forkParentId
+            thread.sideConversationParentId = snap.sideConversationParentId
+            thread.isArchived = snap.isArchived ?? false
             thread.todos = snap.todos.map {
                 TodoItem(id: $0.id, title: $0.title,
                          status: TodoStatus(rawValue: $0.status) ?? .pending,
@@ -345,6 +407,18 @@ enum Persistence {
 
     static func loadPluginRunLog() -> [PluginRunLogEntry] {
         read([PluginRunLogEntry].self, from: pluginLogURL) ?? []
+    }
+
+    // MARK: Claw channels
+
+    private static var clawChannelsURL: URL { dir.appendingPathComponent("claw_channels.json") }
+
+    static func saveClawChannels(_ channels: [ClawChannel]) {
+        write(channels, to: clawChannelsURL)
+    }
+
+    static func loadClawChannels() -> [ClawChannel] {
+        read([ClawChannel].self, from: clawChannelsURL) ?? []
     }
 
     // MARK: IO helpers

@@ -52,8 +52,11 @@ final class PluginManager {
         case .editFile:   return "对文件中唯一匹配的片段做精确替换。"
         case .listDir:    return "列出某个目录下的文件与子目录。"
         case .runCommand: return "在工作区目录中执行 shell 命令。"
-        case .grep:       return "用正则在工作区中搜索匹配行。"
-        case .updatePlan: return "更新本次对话的待办清单。"
+        case .grep:        return "用正则在工作区中搜索匹配行。"
+        case .updatePlan:  return "更新本次对话的待办清单。"
+        case .computerUse: return "通过 OpenClaw 操控电脑（浏览器、桌面、系统搜索等）。"
+        case .webFetch:    return "抓取网页 URL 内容。"
+        case .webSearch:   return "搜索互联网并返回结果列表。"
         }
     }
 

@@ -1,9 +1,8 @@
 import SwiftUI
 
 // MARK: - Composer
-// Lightweight floating composer card (Codex/ChatGPT style): compact height, a
-// soft neutral outline, no focus tint. Bottom toolbar:
-// attach + approval on the left, model + thinking + send on the right.
+// Codex-style floating card: input on top, inline toolbar (+ · permission · model · send),
+// workspace / mode / branch chips below the card.
 
 struct ComposerView: View {
     @Environment(AppState.self) private var appState
@@ -12,10 +11,17 @@ struct ComposerView: View {
     @Binding var attachments: [ComposerAttachment]
     var onSend: () -> Void
     var onCancel: () -> Void
+    var onSteer: ((String) -> Void)? = nil
 
     @State private var focused = false
+    @State private var steerText = ""
+    @State private var showSteerField = false
     @State private var mentionQuery: String?
     @State private var fileIndex: [String] = []
+    @State private var showModelPicker = false
+    @State private var modelPickerPage: ModelPickerPage = .reasoning
+    @State private var showAccessPicker = false
+    @State private var slashSuggestions: [SlashSuggestion] = []
 
     private var isStreaming: Bool { thread.isStreaming }
     private var canSend: Bool {
@@ -27,8 +33,28 @@ struct ComposerView: View {
             if let query = mentionQuery, !mentionMatches(query).isEmpty {
                 mentionList(query)
             }
+            if text.hasPrefix("/"), !slashSuggestions.isEmpty {
+                slashList
+            }
             if !attachments.isEmpty {
                 attachmentChips
+            }
+            if showSteerField && isStreaming {
+                HStack(spacing: 8) {
+                    TextField("中途注入指令 (Steer)…", text: $steerText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                    Button("注入") {
+                        let t = steerText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !t.isEmpty else { return }
+                        onSteer?(t)
+                        steerText = ""
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                .padding(8)
+                .background(Theme.subtleFill, in: RoundedRectangle(cornerRadius: 8))
             }
             composerBox
             bottomBar
@@ -38,29 +64,32 @@ struct ComposerView: View {
     // MARK: Main box
 
     private var composerBox: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             inputSurface
+                .frame(maxHeight: .infinity)
             toolbar
         }
-        .padding(8)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(height: 100)
         .background(
             RoundedRectangle(cornerRadius: Theme.rComposer)
                 .fill(Theme.elevatedBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.rComposer)
-                .stroke(Color.primary.opacity(focused ? 0.18 : 0.12), lineWidth: 1.2)
+                .stroke(Color.primary.opacity(focused ? 0.16 : 0.10), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.04), radius: 16, x: 0, y: 5)
+        .shadow(color: .black.opacity(0.05), radius: 20, x: 0, y: 6)
         .animation(.easeOut(duration: 0.15), value: focused)
     }
 
     private var inputSurface: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
-                Text("描述你想做的事，或输入 /plan /review /fix /explain")
+                Text("随心输入")
                     .foregroundStyle(.tertiary)
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .allowsHitTesting(false)
             }
             ComposerTextView(
@@ -78,161 +107,138 @@ struct ComposerView: View {
                     return false
                 }
             )
-            .frame(minHeight: 28, maxHeight: 56)
+            .frame(maxHeight: .infinity)
         }
-        .frame(minHeight: 32, maxHeight: 60)
-        .padding(.top, 1)
-        .padding(.horizontal, 4)
+        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 2)
     }
 
     // MARK: Toolbar
 
     private var toolbar: some View {
-        HStack(spacing: 8) {
-            Menu {
-                Button { addImage() } label: { Label("添加图片", systemImage: "photo") }
-                Button { addFile() } label: { Label("引用文件", systemImage: "doc.text") }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
-                    Text("附件")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(Theme.subtleFill, in: Capsule())
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help("添加附件")
-
-            approvalMenu
-
-            Spacer(minLength: 6)
-
-            modelMenu
-            reasoningEffortMenu
+        HStack(spacing: 10) {
+            attachButton
+            permissionMenu
+            Spacer(minLength: 8)
+            modelReasoningPicker
             sendButton
         }
     }
 
-    private var approvalMenu: some View {
+    private var attachButton: some View {
         Menu {
-            Picker("批准策略", selection: Binding(
-                get: { appState.agentSettings.approvalPolicy },
-                set: { appState.agentSettings.approvalPolicy = $0 })) {
-                ForEach(ApprovalPolicy.allCases) { Text($0.label).tag($0) }
-            }
+            Button { addImage() } label: { Label("添加图片", systemImage: "photo") }
+            Button { addFile() } label: { Label("引用文件", systemImage: "doc.text") }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "hand.raised").font(.system(size: 10))
-                Text(appState.agentSettings.approvalPolicy.label).font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Theme.subtleFill, in: Capsule())
+            ComposerHoverIcon(systemImage: "plus", size: 17)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .help("添加附件")
     }
 
-    private var modelMenu: some View {
-        Menu {
-            ForEach(DeepSeekModel.allCases) { model in
-                Button {
-                    appState.selectedModel = model
-                } label: {
-                    if model == appState.selectedModel {
-                        Label(model.displayName, systemImage: "checkmark")
-                    } else {
-                        Text(model.displayName)
+    private var permissionMenu: some View {
+        let preset = currentAccessPreset
+        return Button { showAccessPicker.toggle() } label: {
+            ComposerHoverPill {
+                HStack(spacing: 5) {
+                    if preset == .fullAccess {
+                        Image(systemName: preset.sfSymbol)
+                            .font(.system(size: 12, weight: .medium))
                     }
+                    Text(preset.label)
+                        .font(.system(size: 13, weight: .medium))
                 }
+                .foregroundStyle(permissionTint(for: preset))
             }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                Text(appState.selectedModel.displayName)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
-            .background(.clear, in: Capsule())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("模型")
+        .buttonStyle(.plain)
+        .popover(isPresented: $showAccessPicker, arrowEdge: .bottom) {
+            AccessPresetPicker(onDismiss: { showAccessPicker = false })
+                .environment(appState)
+                .padding(4)
+        }
+        .help("访问权限与批准方式")
     }
 
-    private var reasoningEffortMenu: some View {
-        Menu {
-            ForEach(ReasoningEffort.allCases) { effort in
-                Button {
-                    appState.agentSettings.reasoningEffort = effort
-                } label: {
-                    if effort == appState.agentSettings.reasoningEffort {
-                        Label(effort.label, systemImage: "checkmark")
-                    } else {
-                        Text(effort.label)
-                    }
-                }
-            }
+    private var currentAccessPreset: AccessPreset {
+        AccessPreset.matching(
+            permission: appState.agentSettings.permissionMode,
+            approval: appState.agentSettings.approvalPolicy
+        )
+    }
+
+    private func permissionTint(for preset: AccessPreset) -> Color {
+        preset == .fullAccess ? Theme.failure : .secondary
+    }
+
+    private var modelReasoningPicker: some View {
+        Button {
+            modelPickerPage = .model
+            showModelPicker.toggle()
         } label: {
-            HStack(spacing: 5) {
-                Text(appState.agentSettings.reasoningEffort.label)
-                    .font(.system(size: 12, weight: .semibold))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
+            ComposerHoverPill {
+                HStack(spacing: 4) {
+                    Text(appState.selectedModel.shortDisplayName)
+                        .foregroundStyle(.primary)
+                    Text(appState.agentSettings.reasoningEffort.label)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
             }
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
-            .background(.clear, in: Capsule())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("思考程度")
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
+        .popover(isPresented: $showModelPicker, arrowEdge: .bottom) {
+            ModelReasoningPicker(page: $modelPickerPage, onDismiss: { showModelPicker = false })
+                .environment(appState)
+                .padding(4)
+        }
+        .help("模型与推理")
     }
 
     private var sendButton: some View {
         Group {
             if isStreaming {
-                Button(action: onCancel) {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
-                        .background(Theme.failure, in: Circle())
+                Button {
+                    showSteerField.toggle()
+                } label: {
+                    ComposerHoverIcon(systemImage: "arrow.turn.down.right", size: 15)
                 }
                 .buttonStyle(.plain)
+                .help("中途注入指令")
+                ComposerHoverCircleButton(
+                    systemImage: "stop.fill",
+                    iconSize: 11,
+                    iconWeight: .bold,
+                    foreground: .white,
+                    fill: Theme.failure,
+                    action: onCancel
+                )
                 .help("停止")
             } else {
-                Button(action: onSend) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(canSend ? .white : Color.secondary)
-                        .frame(width: 30, height: 30)
-                        .background(canSend ? Color(nsColor: .labelColor) : Theme.subtleFill, in: Circle())
-                }
-                .buttonStyle(.plain)
+                ComposerHoverCircleButton(
+                    systemImage: "arrow.up",
+                    iconSize: 13,
+                    iconWeight: .bold,
+                    foreground: canSend ? .white : Color.secondary.opacity(0.7),
+                    fill: canSend ? Color(nsColor: .labelColor) : Theme.subtleFill,
+                    hoverFill: canSend ? Color(nsColor: .labelColor).opacity(0.82) : Theme.composerControlHover,
+                    action: onSend
+                )
                 .disabled(!canSend)
                 .help("发送（回车）")
             }
         }
     }
 
-    // Bottom status bar (Codex style): workspace · mode · git branch on the left,
-    // a compact token/cost readout on the right.
+    // Bottom status bar: workspace · mode · git branch.
     private var bottomBar: some View {
         HStack(spacing: 6) {
             workspaceChip
@@ -246,18 +252,9 @@ struct ComposerView: View {
             if thread.isCompacting {
                 compactingChip
             }
-
-            Text("缓存命中 \(Int((thread.cacheHitRate * 100).rounded()))%")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tertiary)
-                .help("prompt-cache 命中率（命中 token / 总输入 token）")
-
-            Text("\(formatTokens(thread.totalUsageTokens)) tok · \(formatCost(thread.estimatedCost(model: appState.selectedModel)))")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 1)
+        .padding(.horizontal, 4)
+        .padding(.top, 2)
     }
 
     private var compactingChip: some View {
@@ -291,11 +288,17 @@ struct ComposerView: View {
 
     private var modeChip: some View {
         Menu {
-            Picker("模式", selection: Binding(
-                get: { thread.mode },
-                set: { thread.mode = $0; appState.persist() })) {
-                ForEach(ThreadMode.allCases) { mode in
-                    Text(mode == .code ? "代码模式" : "计划模式").tag(mode)
+            ForEach(ThreadMode.allCases) { mode in
+                Button {
+                    thread.mode = mode
+                    appState.persist()
+                } label: {
+                    HStack {
+                        Text(mode == .code ? "代码模式" : "计划模式")
+                        if thread.mode == mode {
+                            Image(systemName: "checkmark")
+                        }
+                    }
                 }
             }
         } label: {
@@ -309,29 +312,68 @@ struct ComposerView: View {
     }
 
     private func branchChip(_ branch: String) -> some View {
-        statusChipLabel(icon: "arrow.triangle.branch", text: branch)
-            .help("当前 Git 分支")
+        Menu {
+            ForEach(GitService.listBranches(workspace: thread.workspacePath)) { b in
+                Button {
+                    if let err = GitService.checkout(branch: b.name, workspace: thread.workspacePath) {
+                        NSLog("git checkout failed: \(err)")
+                    }
+                } label: {
+                    HStack {
+                        Text(b.name)
+                        if b.isCurrent { Image(systemName: "checkmark") }
+                    }
+                }
+            }
+            Divider()
+            Button("新建分支…") {
+                // User can rename via run_command; quick path uses default name.
+                _ = GitService.createBranch("feature/\(Int(Date().timeIntervalSince1970))", workspace: thread.workspacePath)
+            }
+        } label: {
+            statusChipLabel(icon: "arrow.triangle.branch", text: branch)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Git 分支")
     }
 
-    private func statusChipLabel(icon: String, text: String) -> some View {
+    private var slashList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(slashSuggestions.prefix(8)) { item in
+                Button {
+                    text = item.trigger + " "
+                    slashSuggestions = []
+                } label: {
+                    HStack {
+                        Text(item.trigger).font(.system(size: 12, design: .monospaced))
+                        Text(item.label).font(.system(size: 12)).foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(6)
+        .background(Theme.elevatedBackground, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.cardBorder))
+    }
+
+    private func statusChipLabel(icon: String, text: String, showsChevron: Bool = true) -> some View {
         HStack(spacing: 5) {
             Image(systemName: icon).font(.system(size: 10, weight: .medium))
             Text(text).font(.system(size: 11, weight: .medium)).lineLimit(1)
+            if showsChevron {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+            }
         }
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(Theme.subtleFill.opacity(0.6), in: Capsule())
-    }
-
-    private func formatTokens(_ n: Int) -> String {
-        if n >= 1_000_000 { return String(format: "%.1fM", Double(n) / 1_000_000) }
-        if n >= 1_000 { return String(format: "%.1fk", Double(n) / 1_000) }
-        return "\(n)"
-    }
-
-    private func formatCost(_ c: Double) -> String {
-        c < 1 ? String(format: "¥%.4f", c) : String(format: "¥%.2f", c)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Theme.subtleFill.opacity(0.55), in: Capsule())
     }
 
     // MARK: Attachment chips
@@ -391,6 +433,18 @@ struct ComposerView: View {
     }
 
     private func updateMention() {
+        if text.hasPrefix("/") && !text.contains(" ") {
+            slashSuggestions = SlashCommand.suggestions(
+                for: text,
+                skills: SkillDiscovery.discover(
+                    workspacePath: thread.workspacePath,
+                    extraRoots: appState.agentSettings.skillExtraRoots
+                )
+            )
+            mentionQuery = nil
+            return
+        }
+        slashSuggestions = []
         guard let r = text.range(of: "@", options: .backwards) else { mentionQuery = nil; return }
         let after = text[r.upperBound...]
         if after.contains(" ") || after.contains("\n") { mentionQuery = nil; return }
@@ -428,6 +482,283 @@ struct ComposerView: View {
     }
 }
 
+// MARK: - Composer hover controls
+
+/// Pill-shaped gray hover for toolbar labels (permission, model picker).
+private struct ComposerHoverPill<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var hovering = false
+
+    var body: some View {
+        content
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(hovering ? Theme.composerControlHover : Color.clear, in: Capsule())
+            .contentShape(Capsule())
+            .onHover { hovering = $0 }
+    }
+}
+
+/// Square icon control with rounded hover (attach +).
+private struct ComposerHoverIcon: View {
+    let systemImage: String
+    var size: CGFloat = 17
+    @State private var hovering = false
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: 30, height: 30)
+            .background(
+                hovering ? Theme.composerControlHover : Color.clear,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .onHover { hovering = $0 }
+    }
+}
+
+/// Circular send / stop control with hover feedback.
+private struct ComposerHoverCircleButton: View {
+    let systemImage: String
+    var iconSize: CGFloat
+    var iconWeight: Font.Weight
+    var foreground: Color
+    var fill: Color
+    var hoverFill: Color? = nil
+    var action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: iconSize, weight: iconWeight))
+                .foregroundStyle(foreground)
+                .frame(width: 32, height: 32)
+                .background(activeFill, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+
+    private var activeFill: Color {
+        if hovering { return hoverFill ?? fill.opacity(0.82) }
+        return fill
+    }
+}
+
+// MARK: - Access preset picker (Codex-style popover)
+
+private struct AccessPresetPicker: View {
+    @Environment(AppState.self) private var appState
+    var onDismiss: () -> Void
+
+    private var current: AccessPreset {
+        AccessPreset.matching(
+            permission: appState.agentSettings.permissionMode,
+            approval: appState.agentSettings.approvalPolicy
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("应如何批准操作？")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+
+            VStack(spacing: 2) {
+                ForEach(AccessPreset.allCases) { preset in
+                    accessRow(preset)
+                }
+            }
+        }
+        .frame(width: 300)
+        .padding(.vertical, 10)
+        .background(Theme.elevatedBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func accessRow(_ preset: AccessPreset) -> some View {
+        let selected = preset == current
+        return Button {
+            preset.apply(to: appState.agentSettings)
+            onDismiss()
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: preset.sfSymbol)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(preset == .fullAccess ? Theme.failure : .secondary)
+                    .frame(width: 20, alignment: .center)
+                    .padding(.top, 1)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preset.label)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                    Text(preset.detail)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 4)
+
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .padding(.top, 2)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(
+                selected ? Theme.subtleFill : Color.clear,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+    }
+}
+
+// MARK: - Model / reasoning picker (Codex-style popover)
+
+private enum ModelPickerPage {
+    case model, reasoning
+}
+
+private struct ModelReasoningPicker: View {
+    @Environment(AppState.self) private var appState
+    @Binding var page: ModelPickerPage
+    var onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch page {
+            case .model: modelList
+            case .reasoning: reasoningList
+            }
+        }
+        .frame(width: 260)
+        .padding(.vertical, 10)
+        .background(Theme.elevatedBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .animation(.easeOut(duration: 0.15), value: page)
+    }
+
+    private var modelList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            pickerHeader("模型")
+            ForEach(DeepSeekModel.allCases) { model in
+                pickerRow(
+                    title: model.shortDisplayName,
+                    selected: model == appState.selectedModel
+                ) {
+                    appState.selectedModel = model
+                    onDismiss()
+                }
+            }
+            pickerDivider
+            navigationRow(
+                title: "推理",
+                value: appState.agentSettings.reasoningEffort.label
+            ) {
+                page = .reasoning
+            }
+        }
+    }
+
+    private var reasoningList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            pickerHeader("推理")
+            ForEach(ReasoningEffort.allCases) { effort in
+                pickerRow(
+                    title: effort.label,
+                    selected: effort == appState.agentSettings.reasoningEffort
+                ) {
+                    appState.agentSettings.reasoningEffort = effort
+                    onDismiss()
+                }
+            }
+            pickerDivider
+            navigationRow(
+                title: "模型",
+                value: appState.selectedModel.shortDisplayName
+            ) {
+                page = .model
+            }
+        }
+    }
+
+    private var pickerDivider: some View {
+        Divider()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+    }
+
+    private func pickerHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 6)
+    }
+
+    private func pickerRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.primary)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                selected ? Theme.subtleFill : Color.clear,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+    }
+
+    private func navigationRow(title: String, value: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if let value {
+                    Text(value)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+    }
+}
+
 // MARK: - Composer text view
 // A thin NSTextView wrapper with zeroed text-container insets so the cursor and
 // the placeholder share the exact same origin (SwiftUI's TextEditor adds its own
@@ -451,7 +782,7 @@ struct ComposerTextView: NSViewRepresentable {
         guard let tv = scroll.documentView as? NSTextView else { return scroll }
         tv.delegate = context.coordinator
         tv.string = text
-        tv.font = .systemFont(ofSize: 14)
+        tv.font = .systemFont(ofSize: 15)
         tv.textColor = .labelColor
         tv.isRichText = false
         tv.drawsBackground = false
@@ -466,8 +797,8 @@ struct ComposerTextView: NSViewRepresentable {
         if tv.string != text {
             tv.string = text
         }
-        if tv.font?.pointSize != 14 {
-            tv.font = .systemFont(ofSize: 14)
+        if tv.font?.pointSize != 15 {
+            tv.font = .systemFont(ofSize: 15)
         }
     }
 

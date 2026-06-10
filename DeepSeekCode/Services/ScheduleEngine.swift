@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Schedule engine
 // A simple in-app scheduler. Polls once a minute and fires any enabled task whose
-// `nextRun` is due. (Only runs while the app is open — matching the Electron app's
+// `nextRun` is due. (Only runs while the app is open — matching DeepSeek GUI's
 // in-process scheduler rather than a launchd job.)
 
 @MainActor

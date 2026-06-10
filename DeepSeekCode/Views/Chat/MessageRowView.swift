@@ -49,11 +49,12 @@ struct MessageRowView: View {
                 if !message.content.isEmpty {
                     Text(message.content)
                         .font(.system(size: 14))
+                        .lineSpacing(5)
                         .textSelection(.enabled)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .foregroundStyle(.primary)
-                        .background(Color.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                        .background(Theme.userBubbleFill, in: RoundedRectangle(cornerRadius: 16))
                         .contextMenu {
                             Button("复制") { copy(message.content) }
                         }

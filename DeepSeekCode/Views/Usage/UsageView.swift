@@ -49,18 +49,15 @@ struct UsageView: View {
         HStack {
             Text("用量").font(.headline)
             Spacer()
-            Picker("", selection: $range) {
-                ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
+            RailSegmentedControl(tabs: Range.allCases, label: { $0.rawValue }, selection: $range)
+                .fixedSize()
             if !embedded {
                 Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                     .buttonStyle(.plain)
             }
         }
         .padding(16)
-        .background(embedded ? Color.clear : Color(nsColor: .controlBackgroundColor))
+        .background(embedded ? Color.clear : Theme.appBackground)
     }
 
     // MARK: Window-filtered values

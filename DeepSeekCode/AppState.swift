@@ -6,6 +6,31 @@ import AppKit
 
 enum ApprovalDecision { case approve, approveAlways, deny }
 
+@MainActor
+struct MainNavigationSnapshot: Equatable {
+    var selectedThreadId: UUID?
+    var showSettingsPanel: Bool
+    var showPluginsPanel: Bool
+    var showAutomationPanel: Bool
+    var showPhoneConnectionPanel: Bool
+
+    init(from state: AppState) {
+        selectedThreadId = state.selectedThreadId
+        showSettingsPanel = state.showSettingsPanel
+        showPluginsPanel = state.showPluginsPanel
+        showAutomationPanel = state.showAutomationPanel
+        showPhoneConnectionPanel = state.showPhoneConnectionPanel
+    }
+
+    func apply(to state: AppState) {
+        state.selectedThreadId = selectedThreadId
+        state.showSettingsPanel = showSettingsPanel
+        state.showPluginsPanel = showPluginsPanel
+        state.showAutomationPanel = showAutomationPanel
+        state.showPhoneConnectionPanel = showPhoneConnectionPanel
+    }
+}
+
 /// Usage snapshot taken when a task run starts, so the run reports only its own delta.
 struct TaskRunBaseline {
     var prompt: Int
@@ -24,21 +49,320 @@ final class AppState {
     // MARK: Threads
 
     var threads: [ChatThread] = []
+    var archivedThreads: [ChatThread] = []
     var selectedThreadId: UUID?
 
     /// Persisted project folders, including ones that have no conversations yet.
     var projectPaths: [String] = []
+    /// Pinned threads shown in the sidebar "置顶" section (order preserved).
+    var pinnedThreadIds: [UUID] = []
+    /// Custom display labels for project folders (path → alias).
+    var projectLabels: [String: String] = [:]
+    /// Projects removed from the sidebar; threads may still reference these paths.
+    var hiddenProjectPaths: Set<String> = []
 
     /// Right-hand plan/tasks panel visibility (toggled from the toolbar).
     var showPlanPanel: Bool = false
     /// Right-hand "本轮变更" change-review panel visibility (mutually exclusive with the plan panel).
     var showChangesPanel: Bool = false
+    /// Right-hand in-app browser for previewing local dev servers and HTML.
+    var showBrowserPanel: Bool = false
+    /// Left file tree panel in chat view.
+    var showFileTreePanel: Bool = false
+    /// Right-hand file preview panel.
+    var showFilePreviewPanel: Bool = false
+    var showSidePanel: Bool = false
+    var showTerminalPanel: Bool = false
+    var showGoalPanel: Bool = false
+    var showReviewPanel: Bool = false
+    var showPlanMarkdownPanel: Bool = false
+    var selectedPreviewPath: String?
+    var activeSideThreadId: UUID?
+    var pendingBrowserURL: String?
     /// Settings page visibility in the main detail column.
     var showSettingsPanel: Bool = false
     /// Plugins management page visibility (full-window, like settings).
     var showPluginsPanel: Bool = false
+    /// Automation / schedule page visibility (full-window, like settings).
+    var showAutomationPanel: Bool = false
+    /// Phone connection page visibility (full-window, like settings).
+    var showPhoneConnectionPanel: Bool = false
     /// Left sidebar visibility (toggled from the single toolbar control).
     var showSidebar: Bool = true
+    /// Card-based right tool rail (files / side chat / browser / review / terminal).
+    var showRightToolRail: Bool = true
+    /// Centered conversation search overlay (Codex-style quick switcher).
+    var showConversationSearch: Bool = false
+
+    @ObservationIgnored private var navigationBackStack: [MainNavigationSnapshot] = []
+    @ObservationIgnored private var navigationForwardStack: [MainNavigationSnapshot] = []
+
+    var canNavigateBack: Bool { !navigationBackStack.isEmpty }
+    var canNavigateForward: Bool { !navigationForwardStack.isEmpty }
+
+    var isMainPanelOpen: Bool {
+        showSettingsPanel || showPluginsPanel || showAutomationPanel || showPhoneConnectionPanel
+    }
+
+    private func closeAllMainPanels(in snap: inout MainNavigationSnapshot) {
+        snap.showSettingsPanel = false
+        snap.showPluginsPanel = false
+        snap.showAutomationPanel = false
+        snap.showPhoneConnectionPanel = false
+    }
+
+    func openSettingsPanel() {
+        navigateMain { snap in
+            closeAllMainPanels(in: &snap)
+            snap.showSettingsPanel = true
+        }
+    }
+
+    func openPluginsPanel() {
+        navigateMain { snap in
+            closeAllMainPanels(in: &snap)
+            snap.showPluginsPanel = true
+        }
+    }
+
+    func openAutomationPanel() {
+        navigateMain { snap in
+            closeAllMainPanels(in: &snap)
+            snap.showAutomationPanel = true
+        }
+    }
+
+    func openPhoneConnectionPanel() {
+        navigateMain { snap in
+            closeAllMainPanels(in: &snap)
+            snap.showPhoneConnectionPanel = true
+        }
+    }
+
+    func openConversationSearch() {
+        showConversationSearch = true
+    }
+
+    func selectThread(_ id: UUID) {
+        if isMainPanelOpen {
+            navigateMain { snap in
+                snap.selectedThreadId = id
+                closeAllMainPanels(in: &snap)
+            }
+        } else {
+            selectedThreadId = id
+        }
+        if let thread = threads.first(where: { $0.id == id }) {
+            thread.hasUnread = false
+            if thread.mode == .plan { revealPlanPanel() }
+        }
+    }
+
+    func closeMainPanels() {
+        guard isMainPanelOpen else { return }
+        navigateMain { snap in
+            closeAllMainPanels(in: &snap)
+        }
+    }
+
+    func navigateBack() {
+        guard let previous = navigationBackStack.popLast() else { return }
+        navigationForwardStack.append(MainNavigationSnapshot(from: self))
+        previous.apply(to: self)
+    }
+
+    func navigateForward() {
+        guard let next = navigationForwardStack.popLast() else { return }
+        navigationBackStack.append(MainNavigationSnapshot(from: self))
+        next.apply(to: self)
+    }
+
+    private func navigateMain(_ transform: (inout MainNavigationSnapshot) -> Void) {
+        let current = MainNavigationSnapshot(from: self)
+        var next = current
+        transform(&next)
+        guard current != next else { return }
+        navigationBackStack.append(current)
+        navigationForwardStack.removeAll()
+        next.apply(to: self)
+    }
+    /// Left sidebar width — clamped to `Theme.sidebarMinWidth`…`Theme.sidebarMaxWidth`.
+    var sidebarWidth: CGFloat = Theme.sidebarDefaultWidth
+    /// Right tool rail width — clamped to `Theme.rightToolRailMinWidth`…`Theme.rightToolRailMaxWidth`.
+    var rightToolRailWidth: CGFloat = Theme.rightToolRailDefaultWidth
+
+    @ObservationIgnored private var persistTask: Task<Void, Never>?
+    @ObservationIgnored private var cachedAllProjectPaths: [String]?
+    @ObservationIgnored private var allProjectPathsDirty = true
+
+    /// Open the goal panel (includes the task plan) and hide other right-hand panels.
+    func revealPlanPanel() {
+        showBrowserPanel = false
+        showChangesPanel = false
+        showFileTreePanel = false
+        showFilePreviewPanel = false
+        showRightToolRail = true
+        showGoalPanel = true
+    }
+
+    /// Show the plan panel while the agent is working when the thread is in plan mode
+    /// or already has tracked todos.
+    func revealPlanPanelForAgent(in thread: ChatThread) {
+        if thread.mode == .plan || !thread.todos.isEmpty {
+            revealPlanPanel()
+        }
+    }
+
+    /// Show one right-hand panel; closing the active panel if tapped again.
+    func toggleRightPanel(browser: Bool = false, changes: Bool = false, plan: Bool = false,
+                          review: Bool = false, goal: Bool = false, planDoc: Bool = false, side: Bool = false,
+                          files: Bool = false, preview: Bool = false, terminal: Bool = false) {
+        func closeOthers(except: Set<String> = []) {
+            if !except.contains("browser") { showBrowserPanel = false }
+            if !except.contains("changes") { showChangesPanel = false }
+            if !except.contains("plan") { showPlanPanel = false }
+            if !except.contains("review") { showReviewPanel = false }
+            if !except.contains("goal") { showGoalPanel = false }
+            if !except.contains("planDoc") { showPlanMarkdownPanel = false }
+            if !except.contains("side") { showSidePanel = false }
+            if !except.contains("terminal") { showTerminalPanel = false }
+            if !except.contains("files") { showFileTreePanel = false }
+            if !except.contains("preview") { showFilePreviewPanel = false }
+        }
+        if browser {
+            let opening = !showBrowserPanel
+            closeOthers(except: opening ? ["browser"] : [])
+            showBrowserPanel = opening
+        } else if changes {
+            let opening = !showChangesPanel
+            closeOthers(except: opening ? ["changes"] : [])
+            showChangesPanel = opening
+        } else if plan {
+            let opening = !showPlanPanel
+            closeOthers(except: opening ? ["plan"] : [])
+            showPlanPanel = opening
+        } else if review {
+            let opening = !showReviewPanel
+            closeOthers(except: opening ? ["review"] : [])
+            showReviewPanel = opening
+        } else if goal {
+            let opening = !showGoalPanel
+            closeOthers(except: opening ? ["goal"] : [])
+            showGoalPanel = opening
+        } else if planDoc {
+            let opening = !showPlanMarkdownPanel
+            closeOthers(except: opening ? ["planDoc"] : [])
+            showPlanMarkdownPanel = opening
+        } else if side {
+            let opening = !showSidePanel
+            closeOthers(except: opening ? ["side"] : [])
+            showSidePanel = opening
+        } else if files {
+            let opening = !showFileTreePanel
+            closeOthers(except: opening ? ["files", "preview"] : [])
+            showFileTreePanel = opening
+        } else if preview {
+            let opening = !showFilePreviewPanel
+            closeOthers(except: opening ? ["files", "preview"] : [])
+            showFilePreviewPanel = opening
+        } else if terminal {
+            let opening = !showTerminalPanel
+            closeOthers(except: opening ? ["terminal"] : [])
+            showTerminalPanel = opening
+        }
+    }
+
+    /// Card-based right tool rail — toggles the matching panel in-place on the rail.
+    func toggleRightTool(_ tool: RightToolKind, in thread: ChatThread) {
+        let opening = !isRightToolActive(tool)
+        withAnimation(.easeOut(duration: 0.18)) {
+            if opening { showRightToolRail = true }
+            switch tool {
+            case .files:
+                toggleRightPanel(files: true)
+            case .browser:
+                toggleRightPanel(browser: true)
+            case .review:
+                if opening {
+                    if !thread.reviewFindings.isEmpty && thread.changedFileCount == 0 {
+                        toggleRightPanel(review: true)
+                    } else {
+                        toggleRightPanel(changes: true)
+                    }
+                } else {
+                    showChangesPanel = false
+                    showReviewPanel = false
+                }
+            case .goal:
+                toggleRightPanel(goal: true)
+            case .terminal:
+                toggleRightPanel(terminal: true)
+            }
+        }
+    }
+
+    func isRightToolActive(_ tool: RightToolKind) -> Bool {
+        switch tool {
+        case .files:     return showFileTreePanel || showFilePreviewPanel
+        case .browser:   return showBrowserPanel
+        case .review:    return showChangesPanel || showReviewPanel
+        case .goal:        return showGoalPanel
+        case .terminal:  return showTerminalPanel
+        }
+    }
+
+    /// Panels opened from the title bar (plan / plan doc).
+    var isTitleBarRightPanelOpen: Bool {
+        showPlanMarkdownPanel || showPlanPanel
+    }
+
+    /// Tool currently expanded inside the right rail.
+    var activeRightTool: RightToolKind? {
+        if showTerminalPanel { return .terminal }
+        if showBrowserPanel { return .browser }
+        if showChangesPanel || showReviewPanel { return .review }
+        if showGoalPanel { return .goal }
+        if showFileTreePanel || showFilePreviewPanel { return .files }
+        return nil
+    }
+
+    func closeActiveRightTool() {
+        guard activeRightTool != nil else { return }
+        withAnimation(.easeOut(duration: 0.18)) {
+            showFileTreePanel = false
+            showFilePreviewPanel = false
+            showSidePanel = false
+            showBrowserPanel = false
+            showChangesPanel = false
+            showReviewPanel = false
+            showGoalPanel = false
+            showTerminalPanel = false
+            selectedPreviewPath = nil
+        }
+    }
+
+    // MARK: Phone connection
+
+    var phoneConnectionStatus = PhoneConnectionStatus.idle
+    var isCheckingPhoneConnection = false
+    var phoneInstallQR = PhoneInstallQRSession()
+    var phoneImBindingLabel: String? {
+        get {
+            let value = UserDefaults.standard.string(forKey: "ds_phoneImBinding") ?? ""
+            return value.isEmpty ? nil : value
+        }
+        set {
+            if let newValue, !newValue.isEmpty {
+                UserDefaults.standard.set(newValue, forKey: "ds_phoneImBinding")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "ds_phoneImBinding")
+            }
+        }
+    }
+
+    @ObservationIgnored private var phoneInstallPollTask: Task<Void, Never>?
+    @ObservationIgnored private var phoneInstallSession: PhoneInstallStart?
+    @ObservationIgnored private var weixinThreadIds: [String: UUID] = AppState.loadWeixinThreadIds()
 
     // MARK: Schedule
 
@@ -51,6 +375,9 @@ final class AppState {
     let agentSettings = AgentSettings()
     let usageStore = UsageStore()
     let pluginManager = PluginManager()
+    let clawService = ClawService()
+    let messageQueue = MessageQueue()
+    let scheduleServer = ScheduleHTTPServer()
     @ObservationIgnored private let runner = AgentRunner()
     @ObservationIgnored private let scheduleEngine = ScheduleEngine()
     @ObservationIgnored private let toolHost = LocalToolHost()
@@ -68,10 +395,16 @@ final class AppState {
     /// Keychain account under which the DeepSeek API key is stored.
     static let apiKeyAccount = "deepseek_api_key"
 
+    /// In-memory cache — keychain is read once at launch, not on every API call.
+    @ObservationIgnored private var cachedAPIKey: String = ""
+
     /// API key, stored securely in the system keychain (never in UserDefaults).
     var apiKey: String {
-        get { Keychain.read(Self.apiKeyAccount) ?? "" }
-        set { Keychain.save(newValue, account: Self.apiKeyAccount) }
+        get { cachedAPIKey }
+        set {
+            cachedAPIKey = newValue
+            Keychain.save(newValue, account: Self.apiKeyAccount)
+        }
     }
 
     /// One-time migration: move any API key previously stored as plaintext in
@@ -85,36 +418,136 @@ final class AppState {
         UserDefaults.standard.removeObject(forKey: legacyKey)
     }
 
-    var selectedModel: DeepSeekModel {
-        get {
-            let raw = UserDefaults.standard.string(forKey: "ds_model") ?? DeepSeekModel.flash.rawValue
-            if let model = DeepSeekModel(rawValue: raw) {
-                return model
-            }
-            // Migrate any previously persisted model identifiers to the V4 models.
-            switch raw {
-            case "deepseek-v4-flash", "deepseek-chat": return .flash
-            case "deepseek-v4-pro", "deepseek-reasoner": return .pro
-            default: return .flash
-            }
+    var selectedModel: DeepSeekModel = .flash {
+        didSet { UserDefaults.standard.set(selectedModel.rawValue, forKey: "ds_model") }
+    }
+
+    private static func loadPersistedModel() -> DeepSeekModel {
+        let raw = UserDefaults.standard.string(forKey: "ds_model") ?? DeepSeekModel.flash.rawValue
+        if let model = DeepSeekModel(rawValue: raw) { return model }
+        switch raw {
+        case "deepseek-v4-flash", "deepseek-chat": return .flash
+        case "deepseek-v4-pro", "deepseek-reasoner": return .pro
+        default: return .flash
         }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "ds_model") }
     }
 
     // MARK: Init
 
     init() {
         Self.migrateAPIKeyToKeychainIfNeeded()
-        threads = Persistence.loadThreads()
+        selectedModel = Self.loadPersistedModel()
+        cachedAPIKey = Keychain.read(Self.apiKeyAccount) ?? ""
+        let loaded = Persistence.loadThreads()
+        threads = loaded.filter { !$0.isArchived }
+        archivedThreads = loaded.filter { $0.isArchived }
         scheduledTasks = Persistence.loadTasks()
         taskRuns = Persistence.loadTaskRuns()
         projectPaths = Persistence.loadProjects()
+        let sidebarState = Persistence.loadSidebarState()
+        pinnedThreadIds = sidebarState.pinnedThreadIds
+        projectLabels = sidebarState.projectLabels
+        hiddenProjectPaths = Set(sidebarState.hiddenProjectPaths)
+        let storedSidebarWidth = UserDefaults.standard.double(forKey: "ds_sidebarWidth")
+        if storedSidebarWidth > 0 {
+            sidebarWidth = clampSidebarWidth(CGFloat(storedSidebarWidth))
+        }
+        let storedRightRailWidth = UserDefaults.standard.double(forKey: "ds_rightToolRailWidth")
+        if storedRightRailWidth > 0 {
+            rightToolRailWidth = clampRightToolRailWidth(CGFloat(storedRightRailWidth))
+        }
         selectedThreadId = threads.first?.id
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.persist(debounced: false)
+                self?.usageStore.flushSave()
+            }
+        }
         scheduleEngine.start { [weak self] task in
             self?.runScheduledTask(task)
         } tasks: { [weak self] in
             self?.scheduledTasks ?? []
         }
+        WeixinMessageService.shared.attach(appState: self)
+        TurnNotificationService.requestPermission()
+        startScheduleInfrastructure()
+        startClawWebhook()
+    }
+
+    func startScheduleInfrastructure() {
+        let secret = UserDefaults.standard.string(forKey: "ds_scheduleSecret") ?? UUID().uuidString
+        UserDefaults.standard.set(secret, forKey: "ds_scheduleSecret")
+        scheduleServer.start(port: 8788, secret: secret) { [weak self] in
+            self?.backgroundScheduleTick()
+        }
+        if agentSettings.backgroundScheduleEnabled {
+            try? BackgroundScheduleService.install(secret: secret)
+        }
+        if scheduledTasks.contains(where: \.enabled) {
+            PowerSaveBlocker.acquire()
+        }
+    }
+
+    private func backgroundScheduleTick() {
+        let now = Date()
+        for task in scheduledTasks where task.enabled {
+            if let next = task.nextRun, next <= now {
+                runScheduledTask(task)
+            }
+        }
+    }
+
+    func startClawWebhook() {
+        ClawWebhookServer.shared.start { [weak self] channel, text in
+            guard let self else { return }
+            self.clawService.mirror(channel: nil, userId: channel, text: text, direction: .inbound)
+            if let detected = ClawTaskDetector.detect(in: text, channelLabel: channel) {
+                var task = ScheduledTask(name: detected.name, prompt: detected.prompt, recurrence: .daily(hour: 9, minute: 0))
+                task.reschedule()
+                addScheduledTask(task)
+            }
+        }
+    }
+
+    func onTurnCompleted(thread: ChatThread, summary: String) {
+        if selectedThreadId != thread.id {
+            thread.hasUnread = true
+        }
+        TurnNotificationService.notifyTurnComplete(threadTitle: thread.title, summary: summary)
+    }
+
+    func maybeFollowDevURL(from text: String, thread: ChatThread) {
+        guard UserDefaults.standard.object(forKey: "ds_autoFollowDevURL") as? Bool ?? true,
+              let url = DevURLDetector.firstURL(in: text) else { return }
+        pendingBrowserURL = url.absoluteString
+        showRightToolRail = true
+        showBrowserPanel = true
+        showFilePreviewPanel = false
+        showChangesPanel = false
+        showPlanPanel = false
+    }
+
+    func closeSidePanel() {
+        showSidePanel = false
+    }
+
+    func clawDebugThread(for channel: ClawChannel) -> ChatThread {
+        if let id = channel.debugThreadId, let existing = threads.first(where: { $0.id == id }) {
+            return existing
+        }
+        let t = ChatThread(title: "Claw · \(channel.label)", mode: .code, workspacePath: channel.workspacePath)
+        t.clawChannelId = channel.id
+        threads.insert(t, at: 0)
+        if let idx = clawService.channels.firstIndex(where: { $0.id == channel.id }) {
+            clawService.channels[idx].debugThreadId = t.id
+            clawService.save()
+        }
+        persist()
+        return t
     }
 
     // MARK: Computed
@@ -127,9 +560,16 @@ final class AppState {
 
     @discardableResult
     func newThread(mode: ThreadMode = .code, workspacePath: String? = nil) -> ChatThread {
+        showSettingsPanel = false
+        showPluginsPanel = false
+        showAutomationPanel = false
+        showPhoneConnectionPanel = false
         let thread = ChatThread(mode: mode, workspacePath: workspacePath ?? selectedThread?.workspacePath)
         threads.insert(thread, at: 0)
         selectedThreadId = thread.id
+        if mode == .plan {
+            revealPlanPanel()
+        }
         usageStore.incrementSession()
         persist()
         return thread
@@ -138,6 +578,8 @@ final class AppState {
     func deleteThread(_ thread: ChatThread) {
         thread.cancelStreaming()
         threads.removeAll { $0.id == thread.id }
+        archivedThreads.removeAll { $0.id == thread.id }
+        unpinThread(thread)
         if selectedThreadId == thread.id {
             selectedThreadId = threads.first?.id
         }
@@ -148,9 +590,48 @@ final class AppState {
         thread.workspacePath = path
         if let path, !path.isEmpty, !projectPaths.contains(path) {
             projectPaths.insert(path, at: 0)
+            hiddenProjectPaths.remove(path)
+            markProjectPathsDirty()
             persistProjects()
+            persistSidebarState()
+        } else {
+            markProjectPathsDirty()
         }
         persist()
+    }
+
+    func clampSidebarWidth(_ width: CGFloat) -> CGFloat {
+        min(Theme.sidebarMaxWidth, max(Theme.sidebarMinWidth, width))
+    }
+
+    func setSidebarWidth(_ width: CGFloat, persistToDisk: Bool = true) {
+        sidebarWidth = clampSidebarWidth(width)
+        if persistToDisk {
+            UserDefaults.standard.set(Double(sidebarWidth), forKey: "ds_sidebarWidth")
+        }
+    }
+
+    func persistSidebarWidth() {
+        UserDefaults.standard.set(Double(sidebarWidth), forKey: "ds_sidebarWidth")
+    }
+
+    func clampRightToolRailWidth(_ width: CGFloat) -> CGFloat {
+        min(Theme.rightToolRailMaxWidth, max(Theme.rightToolRailMinWidth, width))
+    }
+
+    func setRightToolRailWidth(_ width: CGFloat, persistToDisk: Bool = true) {
+        rightToolRailWidth = clampRightToolRailWidth(width)
+        if persistToDisk {
+            UserDefaults.standard.set(Double(rightToolRailWidth), forKey: "ds_rightToolRailWidth")
+        }
+    }
+
+    func persistRightToolRailWidth() {
+        UserDefaults.standard.set(Double(rightToolRailWidth), forKey: "ds_rightToolRailWidth")
+    }
+
+    private func markProjectPathsDirty() {
+        allProjectPathsDirty = true
     }
 
     // MARK: - Projects
@@ -158,42 +639,112 @@ final class AppState {
     /// Every project folder to show in the sidebar: persisted projects first, then
     /// any folder referenced by a thread. De-duplicated, order preserved.
     var allProjectPaths: [String] {
-        var seen = Set<String>()
-        var ordered: [String] = []
-        for path in projectPaths where !path.isEmpty {
-            if seen.insert(path).inserted { ordered.append(path) }
-        }
-        for thread in threads {
-            if let path = thread.workspacePath, !path.isEmpty, seen.insert(path).inserted {
-                ordered.append(path)
+        if allProjectPathsDirty || cachedAllProjectPaths == nil {
+            var seen = Set<String>()
+            var ordered: [String] = []
+            for path in projectPaths where !path.isEmpty && !hiddenProjectPaths.contains(path) {
+                if seen.insert(path).inserted { ordered.append(path) }
             }
+            for thread in threads {
+                if let path = thread.workspacePath,
+                   !path.isEmpty,
+                   !hiddenProjectPaths.contains(path),
+                   seen.insert(path).inserted {
+                    ordered.append(path)
+                }
+            }
+            cachedAllProjectPaths = ordered
+            allProjectPathsDirty = false
         }
-        return ordered
+        return cachedAllProjectPaths ?? []
+    }
+
+    func isProjectHidden(_ path: String?) -> Bool {
+        guard let path, !path.isEmpty else { return false }
+        return hiddenProjectPaths.contains(path)
     }
 
     /// Present a folder picker and register the chosen folder as a project.
     func addProject() {
         guard let path = WorkspaceAccess.pickFolder() else { return }
+        hiddenProjectPaths.remove(path)
         if !projectPaths.contains(path) {
             projectPaths.insert(path, at: 0)
             persistProjects()
         }
+        markProjectPathsDirty()
+        persistSidebarState()
     }
 
     /// Remove a project from the sidebar list. Threads keep their workspace.
     func removeProject(_ path: String) {
         projectPaths.removeAll { $0 == path }
+        projectLabels.removeValue(forKey: path)
+        hiddenProjectPaths.insert(path)
+        markProjectPathsDirty()
         persistProjects()
+        persistSidebarState()
+    }
+
+    func projectDisplayName(for path: String) -> String {
+        if let custom = projectLabels[path], !custom.isEmpty { return custom }
+        return WorkspaceAccess.label(for: path)
+    }
+
+    func setProjectLabel(_ label: String, for path: String) {
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed == WorkspaceAccess.label(for: path) {
+            projectLabels.removeValue(forKey: path)
+        } else {
+            projectLabels[path] = trimmed
+        }
+        persistSidebarState()
+    }
+
+    func isPinned(_ thread: ChatThread) -> Bool {
+        pinnedThreadIds.contains(thread.id)
+    }
+
+    func togglePinThread(_ thread: ChatThread) {
+        if let index = pinnedThreadIds.firstIndex(of: thread.id) {
+            pinnedThreadIds.remove(at: index)
+        } else {
+            pinnedThreadIds.insert(thread.id, at: 0)
+        }
+        persistSidebarState()
+    }
+
+    func unpinThread(_ thread: ChatThread) {
+        pinnedThreadIds.removeAll { $0 == thread.id }
+        persistSidebarState()
+    }
+
+    func pinnedThreads(from candidates: [ChatThread]) -> [ChatThread] {
+        let byId = Dictionary(uniqueKeysWithValues: candidates.map { ($0.id, $0) })
+        return pinnedThreadIds.compactMap { byId[$0] }
+    }
+
+    func persistSidebarState() {
+        Persistence.saveSidebarState(
+            Persistence.SidebarState(
+                pinnedThreadIds: pinnedThreadIds,
+                projectLabels: projectLabels,
+                hiddenProjectPaths: Array(hiddenProjectPaths)
+            )
+        )
     }
 
     /// Start a new conversation that belongs to the given project folder.
     @discardableResult
     func newThreadInProject(_ path: String, mode: ThreadMode = .code) -> ChatThread {
+        hiddenProjectPaths.remove(path)
         if !projectPaths.contains(path) {
             projectPaths.insert(path, at: 0)
             persistProjects()
         }
-        showSettingsPanel = false
+        markProjectPathsDirty()
+        persistSidebarState()
+        closeMainPanels()
         return newThread(mode: mode, workspacePath: path)
     }
 
@@ -205,7 +756,36 @@ final class AppState {
 
     func sendMessage(_ text: String, attachments: [ComposerAttachment] = [], in thread: ChatThread) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty || !attachments.isEmpty, !thread.isStreaming else { return }
+        guard !trimmed.isEmpty || !attachments.isEmpty else { return }
+
+        if let slash = SlashCommand.match(trimmed) {
+            if handleSlashCommand(slash.command, args: slash.args, in: thread) { return }
+        }
+        if trimmed.hasPrefix("/skill:") {
+            let name = String(trimmed.dropFirst(7)).trimmingCharacters(in: .whitespaces)
+            if let prompt = SkillDiscovery.loadSkillPrompt(
+                name: name, workspacePath: thread.workspacePath, extraRoots: agentSettings.skillExtraRoots
+            ) {
+                sendMessage("请按以下 Skill 执行：\n\n\(prompt)", in: thread)
+                return
+            }
+        }
+        if let detected = ScheduleDetector.detect(in: trimmed) {
+            var task = ScheduledTask(name: detected.name, prompt: detected.prompt, recurrence: detected.recurrence,
+                                     workspacePath: thread.workspacePath)
+            task.reschedule()
+            addScheduledTask(task)
+            let note = ChatMessage(role: .assistant, content: "已创建自动化任务：\(task.name)（\(task.recurrence.label)）")
+            thread.messages.append(note)
+            thread.refreshTimeline()
+            persist()
+            return
+        }
+
+        if thread.isStreaming {
+            messageQueue.enqueue(threadID: thread.id, text: trimmed, attachments: attachments)
+            return
+        }
 
         // Inline file references into the message; collect images for the API.
         var content = trimmed
@@ -234,12 +814,98 @@ final class AppState {
             thread.title = preview.count < titleSource.count ? "\(preview)…" : String(preview)
         }
 
+        revealPlanPanelForAgent(in: thread)
+
         thread.streamingTask = Task { [weak self, weak thread] in
             guard let self, let thread else { return }
             self.readTracker.reset()
             await self.runner.run(thread: thread, appState: self, toolHost: self.toolHost, readTracker: self.readTracker)
             self.finalizeTaskRunIfNeeded(thread)
-            self.persist()
+            self.persist(debounced: false)
+        }
+    }
+
+    // MARK: - WeChat IM replies
+
+    func isWeixinThread(_ thread: ChatThread) -> Bool {
+        weixinThreadIds.values.contains(thread.id)
+    }
+
+    func clearWeixinThread(for userId: String) {
+        if let id = weixinThreadIds[userId], let thread = threads.first(where: { $0.id == id }) {
+            thread.messages.removeAll()
+            thread.events.removeAll()
+            thread.turns.removeAll()
+            thread.todos.removeAll()
+            thread.compactionSummary = nil
+            thread.compactedThroughIndex = 0
+            persist()
+        }
+    }
+
+    func replyToWeixinMessage(_ text: String, from userId: String) async -> String {
+        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return "请先在设置中配置 DeepSeek API Key，我才能回复你的消息。"
+        }
+
+        let thread = weixinThread(for: userId)
+        if let channel = clawService.channel(for: .wechat) {
+            if let ws = channel.workspacePath { thread.workspacePath = ws }
+            if let modelRaw = channel.modelRaw, let m = DeepSeekModel(rawValue: modelRaw) {
+                selectedModel = m
+            }
+        }
+        while thread.isStreaming {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+
+        let userMsg = ChatMessage(role: .user, content: trimmed)
+        thread.messages.append(userMsg)
+        thread.refreshTimeline()
+
+        if thread.title == "新对话" || thread.title == "New Chat" {
+            let preview = trimmed.prefix(32)
+            thread.title = "微信 \(userId.prefix(8)) · \(preview)"
+        }
+
+        readTracker.reset()
+        await runner.run(thread: thread, appState: self, toolHost: toolHost, readTracker: readTracker)
+        persist()
+
+        let reply = thread.messages.reversed().first {
+            $0.role == .assistant && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }?.content ?? ""
+        return reply.isEmpty ? "处理完成，但没有文字回复。" : reply
+    }
+
+    private func weixinThread(for userId: String) -> ChatThread {
+        if let id = weixinThreadIds[userId], let existing = threads.first(where: { $0.id == id }) {
+            return existing
+        }
+        let thread = ChatThread(mode: .code)
+        thread.title = "微信 \(userId.prefix(8))"
+        threads.insert(thread, at: 0)
+        weixinThreadIds[userId] = thread.id
+        persistWeixinThreadIds()
+        persist()
+        return thread
+    }
+
+    private static func loadWeixinThreadIds() -> [String: UUID] {
+        guard let data = UserDefaults.standard.data(forKey: "ds_weixinThreadIds"),
+              let raw = try? JSONDecoder().decode([String: String].self, from: data) else {
+            return [:]
+        }
+        return raw.compactMapValues { UUID(uuidString: $0) }
+    }
+
+    private func persistWeixinThreadIds() {
+        let raw = weixinThreadIds.mapValues(\.uuidString)
+        if let data = try? JSONEncoder().encode(raw) {
+            UserDefaults.standard.set(data, forKey: "ds_weixinThreadIds")
         }
     }
 
@@ -272,6 +938,7 @@ final class AppState {
 
     func forkThread(_ thread: ChatThread) -> ChatThread {
         let fork = ChatThread(title: "\(thread.title) (fork)", mode: thread.mode, workspacePath: thread.workspacePath)
+        fork.forkParentId = thread.id
         fork.messages = thread.messages
         fork.events = thread.events
         fork.turns = thread.turns
@@ -285,11 +952,114 @@ final class AppState {
     func archiveThread(_ thread: ChatThread) {
         thread.interruptTurn()
         thread.cancelStreaming()
+        thread.isArchived = true
         threads.removeAll { $0.id == thread.id }
+        archivedThreads.insert(thread, at: 0)
         if selectedThreadId == thread.id {
             selectedThreadId = threads.first?.id
         }
         persist()
+    }
+
+    func restoreThread(_ thread: ChatThread) {
+        thread.isArchived = false
+        archivedThreads.removeAll { $0.id == thread.id }
+        threads.insert(thread, at: 0)
+        selectedThreadId = thread.id
+        persist()
+    }
+
+    func steerThread(_ thread: ChatThread, instruction: String) {
+        thread.steerInstruction = instruction
+    }
+
+    func flushQueuedMessages(for thread: ChatThread) {
+        let queued = messageQueue.dequeueAll(for: thread.id)
+        guard !queued.isEmpty else { return }
+        for item in queued {
+            sendMessage(item.text, in: thread)
+        }
+    }
+
+    @discardableResult
+    func handleSlashCommand(_ command: SlashCommand, args: String, in thread: ChatThread) -> Bool {
+        switch command {
+        case .plan:
+            thread.mode = .plan
+            revealPlanPanel()
+            if !args.isEmpty { sendMessage(args, in: thread); return true }
+            return true
+        case .goal:
+            let trimmed = args.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.lowercased() == "clear" { thread.goal = nil }
+            else if !trimmed.isEmpty { thread.goal = trimmed }
+            persist()
+            return true
+        case .review:
+            runCodeReview(scope: args.isEmpty ? "uncommitted" : args, in: thread)
+            return true
+        case .compact:
+            thread.isCompactionDue = true
+            Task { await runner.runCompactionOnly(thread: thread, appState: self) }
+            return true
+        case .fork:
+            _ = forkThread(thread)
+            return true
+        case .archive:
+            archiveThread(thread)
+            return true
+        case .restore:
+            if let id = UUID(uuidString: args),
+               let archived = archivedThreads.first(where: { $0.id == id }) {
+                restoreThread(archived)
+            } else if let archived = archivedThreads.first {
+                restoreThread(archived)
+            }
+            return true
+        case .interrupt:
+            interruptThread(thread)
+            return true
+        case .btw:
+            openSideConversation(from: thread, initialMessage: args)
+            return true
+        }
+    }
+
+    func openSideConversation(from parent: ChatThread, initialMessage: String = "") {
+        let child = ChatThread(title: "\(parent.title) (btw)", mode: parent.mode, workspacePath: parent.workspacePath)
+        child.sideConversationParentId = parent.id
+        child.messages = parent.messages
+        child.compactionSummary = parent.compactionSummary
+        child.compactedThroughIndex = parent.compactedThroughIndex
+        child.goal = parent.goal
+        threads.insert(child, at: 0)
+        activeSideThreadId = child.id
+        selectedThreadId = child.id
+        persist()
+        if !initialMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sendMessage(initialMessage, in: child)
+        }
+    }
+
+    func runCodeReview(scope: String, in thread: ChatThread) {
+        thread.reviewFindings = []
+        var prompt = """
+        请对以下范围做代码审查。以 JSON 数组返回 findings，每项含 severity(critical|major|minor|suggestion)、title、detail、file、line。
+        也在正文中简要总结。
+
+        """
+        if scope.lowercased().contains("uncommitted") || scope.isEmpty,
+           let ws = thread.workspacePath,
+           let diff = GitService.diffUncommitted(workspace: ws) {
+            prompt += "\n```diff\n\(diff)\n```"
+        } else {
+            prompt += scope
+        }
+        showReviewPanel = true
+        showRightToolRail = true
+        showChangesPanel = false
+        showPlanPanel = false
+        sendMessage(prompt, in: thread)
     }
 
     // MARK: - API message assembly
@@ -342,6 +1112,31 @@ final class AppState {
             }
         }
 
+        // ── Skill injection (variable suffix) ─────────────────────────────────────
+        if agentSettings.skillsEnabled {
+            let lastUser = thread.messages.last(where: { $0.role == .user })?.content ?? ""
+            let roots = SkillDiscovery.configuredRoots(
+                workspacePath: thread.workspacePath,
+                extraRoots: agentSettings.skillExtraRoots
+            )
+            SkillRuntime.shared.refresh(roots: roots)
+            let resolution = SkillRuntime.shared.resolveTurn(
+                prompt: lastUser,
+                workspace: thread.workspacePath,
+                enabled: agentSettings.skillsEnabled
+            )
+            if !resolution.instructions.isEmpty {
+                let skillBlock = resolution.instructions.joined(separator: "\n\n---\n\n")
+                result.append(APIMessage(role: "system", content: "Active skills for this turn:\n\n\(skillBlock)"))
+            }
+            if let allowed = resolution.allowedToolNames, !allowed.isEmpty {
+                result.append(APIMessage(
+                    role: "system",
+                    content: "Skill tool whitelist (prefer these when skill is active): \(allowed.joined(separator: ", "))"
+                ))
+            }
+        }
+
         // ── Variable suffix ─────────────────────────────────────────────────────────
         // Per-turn runtime facts (workspace, mode, permissions) ride as a single trailing system
         // message — the only part recomputed each turn. Because it sits AFTER the whole body,
@@ -383,7 +1178,7 @@ final class AppState {
             workspaceLine = "- Workspace root: none. No folder is set yet. If the user asks for file operations, tell them to pick a workspace folder first."
         }
 
-        return """
+        var lines = """
         [Runtime context for this turn — mutable; do not assume it stays constant across turns]
         - Mode: \(thread.mode.rawValue)
         - Host platform: macOS (native SwiftUI app)
@@ -392,6 +1187,25 @@ final class AppState {
         - Approval policy: \(agentSettings.approvalPolicy.rawValue)
         - Reasoning effort: \(agentSettings.reasoningEffort.rawValue)
         """
+        if thread.mode == .plan {
+            let todoCount = thread.todos.count
+            if todoCount == 0 {
+                lines += "\n- Plan panel: empty (0 todos). You MUST call update_plan with the full ordered list before finishing when presenting any multi-step plan or roadmap."
+            } else {
+                let done = thread.todos.filter { $0.status == .completed }.count
+                lines += "\n- Plan panel: \(done)/\(todoCount) todos done. Keep update_plan in sync as work proceeds."
+            }
+        }
+        if let goal = thread.goal, !goal.isEmpty {
+            lines += "\n- Thread goal: \(goal)\(thread.goalPaused ? " (paused)" : "")"
+        }
+        if let branch = GitService.currentBranch(workspace: thread.workspacePath) {
+            lines += "\n- Git branch: \(branch)"
+        }
+        if let channel = clawService.channel(for: .wechat) {
+            lines += "\n" + channel.systemPersona
+        }
+        return lines
     }
 
     // MARK: - Compaction
@@ -428,6 +1242,7 @@ final class AppState {
     /// fraction of the model window. Token-based (not message-count) and evaluated only between
     /// turns, so compaction runs as rarely and as late as possible to preserve the cache prefix.
     func shouldCompact(_ thread: ChatThread) -> Bool {
+        guard agentSettings.compactionEnabled else { return false }
         let window = agentSettings.compactionContextTokens
         guard window > 0, thread.lastPromptTokens > 0 else { return false }
         let threshold = Double(window) * agentSettings.compactionThresholdRatio
@@ -498,6 +1313,8 @@ final class AppState {
     func requiresApproval(for call: ToolCall) -> Bool {
         guard let kind = call.kind else { return true }
 
+        if kind == .computerUse { return true }
+
         // run_command is gated by command *risk*, not the blanket "is mutating" rule.
         if kind == .runCommand {
             let risk = CommandSafety.classify(call.string("command"))
@@ -550,6 +1367,11 @@ final class AppState {
         }
         thread.todos = rebuilt
         thread.refreshTimeline()
+        PlanFileService.syncFromTodos(rebuilt, workspace: thread.workspacePath, threadId: thread.id)
+        if !rebuilt.isEmpty {
+            revealPlanPanel()
+        }
+        persist()
         let done = rebuilt.filter { $0.status == .completed }.count
         let lines = rebuilt.map { "- [\($0.status == .completed ? "x" : " ")] \($0.title)" }.joined(separator: "\n")
         return ToolResult(success: true,
@@ -579,6 +1401,7 @@ final class AppState {
         t.reschedule()
         scheduledTasks.append(t)
         Persistence.saveTasks(scheduledTasks)
+        if t.enabled { PowerSaveBlocker.acquire() }
     }
 
     func updateScheduledTask(_ task: ScheduledTask) {
@@ -597,7 +1420,12 @@ final class AppState {
     func runScheduledTask(_ task: ScheduledTask, trigger: TaskRunTrigger = .schedule, attempt: Int = 1) {
         if trigger == .schedule, let idx = scheduledTasks.firstIndex(where: { $0.id == task.id }) {
             scheduledTasks[idx].lastRun = Date()
-            scheduledTasks[idx].reschedule(from: Date())
+            if scheduledTasks[idx].recurrence.isOneShot {
+                scheduledTasks[idx].enabled = false
+                scheduledTasks[idx].nextRun = nil
+            } else {
+                scheduledTasks[idx].reschedule(from: Date())
+            }
             Persistence.saveTasks(scheduledTasks)
         }
         let thread = ChatThread(title: "⏱ \(task.name)", mode: .code, workspacePath: task.workspacePath)
@@ -803,6 +1631,17 @@ final class AppState {
         openFile(abs)
     }
 
+    /// Select a workspace-relative file and open the in-app preview panel.
+    func previewWorkspaceFile(_ path: String, workspace: String?, revealFileTree: Bool = true) {
+        let relative = path.hasPrefix("/") ? Self.relativePath(path, workspace: workspace) : path
+        selectedPreviewPath = relative
+        showFilePreviewPanel = true
+        if revealFileTree {
+            showRightToolRail = true
+            showFileTreePanel = true
+        }
+    }
+
     static func relativePath(_ absolute: String, workspace: String?) -> String {
         guard let workspace, !workspace.isEmpty else { return (absolute as NSString).lastPathComponent }
         let base = workspace.hasSuffix("/") ? workspace : workspace + "/"
@@ -810,9 +1649,110 @@ final class AppState {
         return (absolute as NSString).lastPathComponent
     }
 
+    // MARK: - Phone connection
+
+    func checkPhoneConnection() {
+        guard !isCheckingPhoneConnection else { return }
+        isCheckingPhoneConnection = true
+        phoneConnectionStatus = .checking
+        Task {
+            let status = await PhoneConnectionService.check()
+            await MainActor.run {
+                phoneConnectionStatus = status
+                isCheckingPhoneConnection = false
+            }
+        }
+    }
+
+    func startPhoneInstallQR(target: PhoneInstallTarget) {
+        cancelPhoneInstallPolling()
+        phoneInstallQR = PhoneInstallQRSession(phase: .loading, target: target)
+        Task {
+            let result = await PhoneInstallService.start(target: target)
+            await MainActor.run {
+                switch result {
+                case .success(let session):
+                    phoneInstallSession = session
+                    phoneInstallQR = PhoneInstallQRSession(
+                        phase: .showing,
+                        target: target,
+                        url: session.url,
+                        deviceCode: session.deviceCode,
+                        userCode: session.userCode,
+                        sessionKey: session.sessionKey,
+                        timeLeft: Int(session.expireIn)
+                    )
+                    beginPhoneInstallPolling(target: target, session: session)
+                case .failure(let error):
+                    phoneInstallQR = PhoneInstallQRSession(
+                        phase: .error,
+                        target: target,
+                        error: error.localizedDescription
+                    )
+                }
+            }
+        }
+    }
+
+    func cancelPhoneInstallPolling() {
+        phoneInstallPollTask?.cancel()
+        phoneInstallPollTask = nil
+        phoneInstallSession = nil
+    }
+
+    private func beginPhoneInstallPolling(target: PhoneInstallTarget, session: PhoneInstallStart) {
+        phoneInstallPollTask = Task {
+            var interval = session.pollInterval
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                guard !Task.isCancelled else { return }
+
+                let poll = await PhoneInstallService.poll(target: target, session: session)
+                await MainActor.run {
+                    switch poll {
+                    case .pending:
+                        if phoneInstallQR.timeLeft > 0 {
+                            phoneInstallQR.timeLeft -= Int(interval)
+                        }
+                        if phoneInstallQR.timeLeft <= 0 {
+                            phoneInstallQR.phase = .error
+                            phoneInstallQR.error = "二维码已过期，请重新生成。"
+                            cancelPhoneInstallPolling()
+                        }
+                    case .slowDown:
+                        interval = min(interval + 2, 15)
+                    case .completed(_, let label):
+                        phoneImBindingLabel = label
+                        phoneInstallQR.phase = .success
+                        phoneInstallQR.error = ""
+                        cancelPhoneInstallPolling()
+                        checkPhoneConnection()
+                        if label.hasPrefix("微信") {
+                            WeixinMessageService.shared.startIfNeeded()
+                        }
+                    case .failed(let message):
+                        phoneInstallQR.phase = .error
+                        phoneInstallQR.error = message
+                        cancelPhoneInstallPolling()
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - Persistence
 
-    func persist() {
-        Persistence.saveThreads(threads)
+    /// Saves all threads. Debounced by default so streaming/tool loops don't block the UI.
+    func persist(debounced: Bool = true) {
+        persistTask?.cancel()
+        if debounced {
+            persistTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                guard let self, !Task.isCancelled else { return }
+                Persistence.saveThreads(self.threads + self.archivedThreads)
+            }
+        } else {
+            Persistence.saveThreads(threads + archivedThreads, synchronous: true)
+        }
     }
 }

@@ -32,6 +32,10 @@ struct ToolExecutionContext: Sendable {
     var readTracker: ReadTracker?
     /// Wall-clock limit for a single run_command, in seconds. 0 disables the limit.
     var commandTimeout: TimeInterval = 120
+    /// Wall-clock limit for a single computer_use turn, in seconds.
+    var computerUseTimeout: TimeInterval = 300
+    /// OpenClaw agent id for computer_use delegation.
+    var openclawAgentID: String = "main"
 }
 
 enum ToolExecutionUpdate: Sendable {
@@ -50,6 +54,7 @@ protocol ToolHost {
 @MainActor
 final class LocalToolHost: ToolHost {
     func policy(for call: ToolCall, settings: AgentSettings, sessionAutoApprove: Set<ToolKind>) -> ToolPolicy {
+        if ExtendedToolExecutor.handles(call.name) { return .auto }
         guard let kind = call.kind else { return .never }
 
         // run_command follows command-risk classification (see CommandSafety),
@@ -64,6 +69,8 @@ final class LocalToolHost: ToolHost {
             case .approveAll:   return .onRequest
             }
         }
+
+        if kind == .computerUse { return .onRequest }
 
         if sessionAutoApprove.contains(kind) { return .auto }
         switch settings.approvalPolicy {
@@ -90,7 +97,10 @@ final class LocalToolHost: ToolHost {
             call,
             workspace: context.workspacePath,
             permission: context.permission,
-            commandTimeout: context.commandTimeout
+            commandTimeout: context.commandTimeout,
+            threadID: context.threadID,
+            computerUseTimeout: context.computerUseTimeout,
+            openclawAgentID: context.openclawAgentID
         )
         recordReadHints(for: kind, call: call, context: context, result: result)
         return result
@@ -160,7 +170,7 @@ final class LocalToolHost: ToolHost {
             } else if let pattern = call.string("pattern"), !pattern.isEmpty {
                 tracker.recordRead(".")
             }
-        case .writeFile, .editFile, .runCommand, .updatePlan:
+        case .writeFile, .editFile, .runCommand, .computerUse, .updatePlan, .webFetch, .webSearch:
             break
         }
 

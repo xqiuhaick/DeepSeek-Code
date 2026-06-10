@@ -12,10 +12,14 @@ final class AgentRunner {
         readTracker: ReadTracker
     ) async {
         thread.isStreaming = true
-        defer { thread.finaliseStream() }
+        defer {
+            thread.finaliseStream()
+            appState.flushQueuedMessages(for: thread)
+        }
 
         let settings = appState.agentSettings
         let turnID = thread.startTurn()
+        var toolStorm = ToolStormBreaker()
 
         // Anchor the triggering user message to this turn so the timeline (which is
         // projected from events) renders the user's bubble. Without an event carrying
@@ -25,6 +29,7 @@ final class AgentRunner {
         }
 
         var step = 0
+        var planPanelNudgeUsed = false
 
         while step < settings.maxSteps {
             if Task.isCancelled {
@@ -33,8 +38,39 @@ final class AgentRunner {
             }
             step += 1
 
+            if let steer = thread.steerInstruction?.trimmingCharacters(in: .whitespacesAndNewlines), !steer.isEmpty {
+                thread.steerInstruction = nil
+                let steerMsg = ChatMessage(role: .user, content: "[Steer] \(steer)")
+                thread.messages.append(steerMsg)
+            }
+
             let apiMessages = appState.buildAPIMessages(for: thread)
-            let tools = appState.selectedModel.supportsTools ? AgentTools.specs : nil
+            var toolSpecs: [[String: Any]] = []
+            if appState.selectedModel.supportsTools {
+                var mcpSpecs: [[String: Any]] = []
+                if settings.mcpEnabled {
+                    let mcpCount = (await MCPService.shared.allTools()).count
+                    if MCPProgressiveTools.shouldUseProgressiveDiscovery(toolCount: mcpCount) {
+                        mcpSpecs = MCPProgressiveTools.toolSpecs()
+                    } else {
+                        mcpSpecs = await MCPService.shared.toolSpecsForAPI(workspace: thread.workspacePath)
+                    }
+                }
+                toolSpecs = AgentTools.specs(
+                    computerUseEnabled: settings.computerUseEnabled,
+                    webToolsEnabled: settings.webToolsEnabled,
+                    mcpTools: mcpSpecs
+                )
+                if settings.skillsEnabled {
+                    toolSpecs.append(contentsOf: SkillToolRegistry.toolSpecs(
+                        workspacePath: thread.workspacePath,
+                        extraRoots: settings.skillExtraRoots
+                    ))
+                }
+                toolSpecs.append(contentsOf: ScheduleAgentTools.toolSpecs())
+                toolSpecs.append(contentsOf: AgentTools.memoryAndDelegateSpecs())
+            }
+            let tools: [[String: Any]]? = toolSpecs.isEmpty ? nil : toolSpecs
 
             let assistant = ChatMessage(role: .assistant, content: "", isStreaming: true)
             thread.messages.append(assistant)
@@ -60,20 +96,16 @@ final class AgentRunner {
                     switch event {
                     case .text(let t):
                         assistant.content += t
-                        thread.appendEvent(RuntimeEvent(
-                            turnID: turnID,
-                            kind: .assistantTextDelta,
-                            messageID: assistant.id,
-                            text: t
-                        ))
+                        thread.noteStreamingContentChanged(
+                            charDelta: t.count,
+                            flushNow: t.contains(where: \.isNewline)
+                        )
                     case .reasoning(let r):
                         assistant.reasoning = (assistant.reasoning ?? "") + r
-                        thread.appendEvent(RuntimeEvent(
-                            turnID: turnID,
-                            kind: .assistantReasoningDelta,
-                            messageID: assistant.id,
-                            text: r
-                        ))
+                        thread.noteStreamingContentChanged(
+                            charDelta: r.count,
+                            flushNow: r.contains(where: \.isNewline)
+                        )
                     case .toolCall(let index, let id, let name, let frag):
                         var entry = partials[index] ?? (id: "", name: "", args: "")
                         if let id { entry.id = id }
@@ -86,7 +118,6 @@ final class AgentRunner {
                         appState.usageStore.record(prompt: prompt, completion: completion,
                                                    cacheHit: cacheHit, cacheMiss: cacheMiss,
                                                    model: appState.selectedModel)
-                        appState.persist()
                     case .finish:
                         break
                     }
@@ -96,6 +127,7 @@ final class AgentRunner {
             }
 
             assistant.isStreaming = false
+            thread.noteStreamingContentChanged()
 
             if let streamError {
                 let prefix = assistant.content.isEmpty ? "" : "\n\n"
@@ -121,6 +153,16 @@ final class AgentRunner {
                 }
 
             if calls.isEmpty {
+                // Plan mode: if the model wrote a text answer but never called update_plan,
+                // give it one more step while runtime facts still say the panel is empty.
+                if thread.mode == .plan,
+                   thread.todos.isEmpty,
+                   !planPanelNudgeUsed,
+                   step < settings.maxSteps,
+                   !assistant.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    planPanelNudgeUsed = true
+                    continue
+                }
                 thread.appendEvent(RuntimeEvent(
                     turnID: turnID,
                     kind: .turnCompleted,
@@ -134,13 +176,25 @@ final class AgentRunner {
                 // busted mid-turn.
                 appState.compactIfNeeded(thread)
                 await performCompaction(thread: thread, appState: appState)
+                appState.onTurnCompleted(thread: thread, summary: assistant.content)
+                if !thread.reviewFindings.isEmpty || assistant.content.contains("审查") || assistant.content.contains("review") {
+                    let parsed = CodeReviewParser.parse(assistant.content)
+                    if !parsed.isEmpty { thread.reviewFindings = parsed }
+                }
                 return
             }
 
             assistant.toolCalls = calls
 
+            toolStorm.reset()
             for call in calls {
                 if Task.isCancelled { return }
+
+                if toolStorm.shouldSuppress(call) {
+                    let toolMsg = ChatMessage(role: .tool, content: "Suppressed: identical tool call repeated too many times in this turn.", toolCallId: call.id)
+                    thread.messages.append(toolMsg)
+                    continue
+                }
 
                 let invocation = ToolInvocation(call: call)
                 let toolMsg = ChatMessage(role: .tool, content: "", toolCallId: call.id)
@@ -253,13 +307,39 @@ final class AgentRunner {
                     continue
                 }
 
+                if ExtendedToolExecutor.handles(call.name) {
+                    let result = await ExtendedToolExecutor.execute(call, appState: appState, thread: thread)
+                    let text = settings.tokenEconomyEnabled
+                        ? TokenEconomy.compressToolResult(result.llmText) : result.llmText
+                    var compressed = result
+                    compressed.llmText = text
+                    invocation.apply(compressed)
+                    toolMsg.content = text
+                    thread.appendEvent(RuntimeEvent(
+                        turnID: turnID,
+                        kind: compressed.success ? .toolCompleted : .toolFailed,
+                        messageID: toolMsg.id,
+                        toolCall: call,
+                        toolCallID: call.id,
+                        success: compressed.success,
+                        summary: compressed.summary,
+                        detail: compressed.detail,
+                        diffText: compressed.diffText
+                    ))
+                    appState.recordToolOutcome(call: call, result: compressed, thread: thread, turnID: turnID)
+                    appState.maybeFollowDevURL(from: text, thread: thread)
+                    continue
+                }
+
                 let context = ToolExecutionContext(
                     turnID: turnID,
                     threadID: thread.id,
                     workspacePath: thread.workspacePath,
                     permission: settings.permissionMode,
                     readTracker: readTracker,
-                    commandTimeout: settings.commandTimeout
+                    commandTimeout: settings.commandTimeout,
+                    computerUseTimeout: settings.computerUseTimeout,
+                    openclawAgentID: settings.openclawAgentID
                 )
 
                 if call.kind == .runCommand {
@@ -272,15 +352,10 @@ final class AgentRunner {
                             continue
                         case .outputDelta(let text):
                             invocation.liveOutput += text
-                            thread.appendEvent(RuntimeEvent(
-                                turnID: turnID,
-                                kind: .toolOutputDelta,
-                                messageID: toolMsg.id,
-                                toolCall: call,
-                                toolCallID: call.id,
-                                text: text,
-                                liveOutput: text
-                            ))
+                            thread.noteStreamingContentChanged(
+                                charDelta: text.count,
+                                flushNow: text.contains(where: \.isNewline)
+                            )
                         case .completed(let result):
                             finalResult = result
                             thread.appendEvent(RuntimeEvent(
@@ -297,27 +372,36 @@ final class AgentRunner {
                         }
                     }
                     withAnimation(.easeOut(duration: 0.2)) { invocation.expanded = false }
-                    let result = finalResult ?? ToolResult(success: false, llmText: "命令未返回结果。",
+                    var result = finalResult ?? ToolResult(success: false, llmText: "命令未返回结果。",
                                                            summary: "无结果", detail: nil, diffText: nil)
+                    if settings.tokenEconomyEnabled {
+                        result.llmText = TokenEconomy.compressToolResult(result.llmText)
+                    }
                     invocation.apply(result)
                     toolMsg.content = result.llmText
                     appState.recordToolOutcome(call: call, result: result, thread: thread, turnID: turnID)
+                    appState.maybeFollowDevURL(from: result.llmText, thread: thread)
                 } else {
                     let result = await toolHost.execute(call, context: context)
-                    invocation.apply(result)
-                    toolMsg.content = result.llmText
+                    let text = settings.tokenEconomyEnabled
+                        ? TokenEconomy.compressToolResult(result.llmText) : result.llmText
+                    var compressed = result
+                    compressed.llmText = text
+                    invocation.apply(compressed)
+                    toolMsg.content = text
                     thread.appendEvent(RuntimeEvent(
                         turnID: turnID,
-                        kind: result.success ? .toolCompleted : .toolFailed,
+                        kind: compressed.success ? .toolCompleted : .toolFailed,
                         messageID: toolMsg.id,
                         toolCall: call,
                         toolCallID: call.id,
-                        success: result.success,
-                        summary: result.summary,
-                        detail: result.detail,
-                        diffText: result.diffText
+                        success: compressed.success,
+                        summary: compressed.summary,
+                        detail: compressed.detail,
+                        diffText: compressed.diffText
                     ))
-                    appState.recordToolOutcome(call: call, result: result, thread: thread, turnID: turnID)
+                    appState.recordToolOutcome(call: call, result: compressed, thread: thread, turnID: turnID)
+                    appState.maybeFollowDevURL(from: text, thread: thread)
                 }
             }
         }
@@ -335,6 +419,11 @@ final class AgentRunner {
             success: false,
             summary: "Max steps reached"
         ))
+    }
+
+    func runCompactionOnly(thread: ChatThread, appState: AppState) async {
+        thread.isCompactionDue = true
+        await performCompaction(thread: thread, appState: appState)
     }
 
     /// Q2 apply step. When the trigger has flagged the thread, fold the aged history (and any

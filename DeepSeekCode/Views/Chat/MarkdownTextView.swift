@@ -12,6 +12,12 @@ import AppKit
 //  • Tables ( | a | b | )
 //  • Horizontal rules
 
+private enum MDLayout {
+    static let blockSpacing: CGFloat = 14
+    static let listItemSpacing: CGFloat = 8
+    static let proseLineSpacing: CGFloat = 6
+}
+
 struct MarkdownTextView: View {
     let text: String
     var isStreaming: Bool = false
@@ -19,22 +25,60 @@ struct MarkdownTextView: View {
     // Parse once per text change instead of on every body evaluation — re-parsing the
     // whole document (incl. tables) on every render was the main source of slowness.
     @State private var blocks: [MDBlock] = []
+    @State private var parseTask: Task<Void, Never>?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            MDBlocksView(blocks: blocks)
-
+        Group {
             if isStreaming {
-                Rectangle()
-                    .fill(Color.primary)
-                    .frame(width: 2, height: 16)
-                    .opacity(0.8)
+                // Full markdown parse on every token was the main UI CPU cost. Plain text
+                // while streaming; parse once when the reply finishes.
+                streamingBody
+            } else {
+                renderedBody
             }
         }
         .font(.system(size: 15))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear { if blocks.isEmpty { blocks = mdParseBlocks(text) } }
-        .onChange(of: text) { _, newValue in blocks = mdParseBlocks(newValue) }
+        .onAppear { if !isStreaming, blocks.isEmpty { scheduleParse(text) } }
+        .onChange(of: text) { _, newValue in
+            guard !isStreaming else { return }
+            scheduleParse(newValue)
+        }
+        .onChange(of: isStreaming) { _, streaming in
+            if !streaming { scheduleParse(text) }
+        }
+    }
+
+    private func scheduleParse(_ source: String) {
+        parseTask?.cancel()
+        let captured = source
+        parseTask = Task { @MainActor in
+            let parsed = await Task.detached(priority: .utility) {
+                mdParseBlocks(captured)
+            }.value
+            guard !Task.isCancelled else { return }
+            blocks = parsed
+        }
+    }
+
+    private var streamingBody: some View {
+        VStack(alignment: .leading, spacing: MDLayout.blockSpacing) {
+            StreamingPlainTextView(
+                text: text,
+                fontSize: 15,
+                lineSpacing: MDLayout.proseLineSpacing
+            )
+            Rectangle()
+                .fill(Color.primary)
+                .frame(width: 2, height: 16)
+                .opacity(0.8)
+        }
+    }
+
+    private var renderedBody: some View {
+        VStack(alignment: .leading, spacing: MDLayout.blockSpacing) {
+            MDBlocksView(blocks: blocks)
+        }
     }
 }
 
@@ -44,7 +88,7 @@ struct MDBlocksView: View {
     fileprivate let blocks: [MDBlock]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: MDLayout.blockSpacing) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 blockView(for: block)
             }
@@ -57,12 +101,14 @@ struct MDBlocksView: View {
         switch block {
         case .paragraph(let spans):
             Text(mdAttributed(spans))
+                .lineSpacing(MDLayout.proseLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
 
         case .heading(let level, let spans):
             Text(mdAttributed(spans))
                 .font(headingFont(level))
                 .fontWeight(level == 1 ? .bold : .semibold)
+                .lineSpacing(MDLayout.proseLineSpacing - 1)
                 .padding(.top, level <= 2 ? 6 : 2)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -106,14 +152,16 @@ struct MDListView: View {
     fileprivate let items: [MDListItem]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MDLayout.listItemSpacing) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                HStack(alignment: .top, spacing: 8) {
                     if item.level > 0 {
                         Color.clear.frame(width: CGFloat(item.level) * 16, height: 1)
                     }
                     marker(for: item)
+                        .padding(.top, 2)
                     Text(mdAttributed(item.spans))
+                        .lineSpacing(MDLayout.proseLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
@@ -197,7 +245,9 @@ struct CodeBlockView: View {
     }
 }
 
-// MARK: - Markdown Table View
+// MARK: - Markdown Table View (Codex-style)
+// Borderless table: horizontal hairlines only, generous row padding, no vertical rules.
+// Short first-column labels (e.g. 国家名) stack vertically like Codex.
 
 struct MarkdownTableView: View {
     let headers: [String]
@@ -208,41 +258,66 @@ struct MarkdownTableView: View {
     }
 
     var body: some View {
-        // Plain VStack/HStack with equal-width, top-aligned columns. This avoids
-        // SwiftUI's Grid (slow with many cells + nested scroll views) and the row
-        // height miscalculation that made wrapped cells overlap.
         VStack(spacing: 0) {
             row(headers, isHeader: true)
+            tableRule(emphasized: true)
             ForEach(rows.indices, id: \.self) { r in
-                Rectangle().fill(Theme.hairline).frame(height: 1)
                 row(rows[r], isHeader: false)
+                if r < rows.count - 1 {
+                    tableRule(emphasized: false)
+                }
             }
         }
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Theme.hairline, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func tableRule(emphasized: Bool) -> some View {
+        Rectangle()
+            .fill(emphasized ? Theme.tableRuleStrong : Theme.tableRule)
+            .frame(height: Theme.panelDividerThickness)
     }
 
     private func row(_ cells: [String], isHeader: Bool) -> some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .top, spacing: 12) {
             ForEach(0..<columnCount, id: \.self) { c in
-                Text(mdAttributed(mdParseInline(cells[safe: c] ?? "")))
-                    .font(.system(size: 14, weight: isHeader ? .semibold : .regular))
-                    .foregroundStyle(isHeader ? .primary : .secondary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .overlay(alignment: .leading) {
-                        if c > 0 { Rectangle().fill(Theme.hairline).frame(width: 1) }
-                    }
+                cellView(cells[safe: c] ?? "", column: c, isHeader: isHeader)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isHeader ? Theme.subtleFill : Color.clear)
+    }
+
+    @ViewBuilder
+    private func cellView(_ raw: String, column: Int, isHeader: Bool) -> some View {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if column == 0 && !isHeader && shouldStackVertically(text) {
+            VStack(spacing: 1) {
+                ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+                    Text(String(ch))
+                        .font(.system(size: 14))
+                        .foregroundStyle(.primary)
+                }
+            }
+            .frame(width: Theme.tableFirstColumnWidth, alignment: .center)
+            .padding(.vertical, Theme.tableCellPaddingV)
+        } else {
+            Text(mdAttributed(mdParseInline(raw)))
+                .font(.system(size: 14, weight: isHeader ? .semibold : .regular))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(
+                    maxWidth: column == 0 ? Theme.tableFirstColumnWidth : .infinity,
+                    alignment: .topLeading
+                )
+                .padding(.vertical, Theme.tableCellPaddingV)
+        }
+    }
+
+    /// Stack 2–4 character labels vertically in the first column (e.g. 美国 → 美/国).
+    private func shouldStackVertically(_ text: String) -> Bool {
+        guard text.count >= 2, text.count <= 4 else { return false }
+        guard !text.contains(where: \.isWhitespace) else { return false }
+        return true
     }
 }
 

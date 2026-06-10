@@ -54,10 +54,72 @@
 		DS2053 /* ChangesPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2052 /* ChangesPanelView.swift */; };
 		DS2055 /* PluginsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2054 /* PluginsView.swift */; };
 		DS2061 /* WorkspacePathResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2060 /* WorkspacePathResolver.swift */; };
+		DS2063 /* PhoneConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2062 /* PhoneConnectionService.swift */; };
+		DS2065 /* PhoneInstallService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2064 /* PhoneInstallService.swift */; };
+		DS2067 /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2066 /* QRCodeView.swift */; };
+		DS2069 /* WeixinLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2068 /* WeixinLoginService.swift */; };
+		DS2071 /* WeixinMessageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2070 /* WeixinMessageService.swift */; };
+		DS2073 /* WindowTitleBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2072 /* WindowTitleBar.swift */; };
+		DS2075 /* BrowserPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2074 /* BrowserPanelView.swift */; };
+		DS2081 /* OpenClawService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2080 /* OpenClawService.swift */; };
+		DS3025 /* OpenClawServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3024 /* OpenClawServiceTests.swift */; };
 		DS3008 /* CommandSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3006 /* CommandSafetyTests.swift */; };
+		DS3023 /* PhoneConnectionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3022 /* PhoneConnectionServiceTests.swift */; };
 		DS3009 /* WorkspacePathResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3007 /* WorkspacePathResolverTests.swift */; };
 		DS3010 /* AgentLoopIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3011 /* AgentLoopIntegrationTests.swift */; };
 		DS3021 /* CommandSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS3020 /* CommandSafety.swift */; };
+		DS3082 /* TokenEconomy.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2082 /* TokenEconomy.swift */; };
+		DS3083 /* ToolStormBreaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2083 /* ToolStormBreaker.swift */; };
+		DS3084 /* MessageQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2084 /* MessageQueue.swift */; };
+		DS3085 /* SlashCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2085 /* SlashCommands.swift */; };
+		DS3086 /* WebTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2086 /* WebTools.swift */; };
+		DS3087 /* SkillDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2087 /* SkillDiscovery.swift */; };
+		DS3088 /* MCPService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2088 /* MCPService.swift */; };
+		DS3089 /* ClawChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2089 /* ClawChannel.swift */; };
+		DS3090 /* ClawService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2090 /* ClawService.swift */; };
+		DS3091 /* BackgroundScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2091 /* BackgroundScheduleService.swift */; };
+		DS3092 /* ScheduleDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2092 /* ScheduleDetector.swift */; };
+		DS3093 /* GitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2093 /* GitService.swift */; };
+		DS3094 /* ExternalEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2094 /* ExternalEditor.swift */; };
+		DS3095 /* FileTreeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2095 /* FileTreeService.swift */; };
+		DS3096 /* FileTreePanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2096 /* FileTreePanelView.swift */; };
+		DS3097 /* FilePreviewPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2097 /* FilePreviewPanelView.swift */; };
+		DS3098 /* SessionHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2098 /* SessionHeaderView.swift */; };
+		DS3099 /* PluginMarketplaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2099 /* PluginMarketplaceView.swift */; };
+		DS3100 /* CodeReviewFinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2100 /* CodeReviewFinding.swift */; };
+		DS3101 /* PlanFileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2101 /* PlanFileService.swift */; };
+		DS3102 /* DevURLDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2102 /* DevURLDetector.swift */; };
+		DS3103 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2103 /* SyntaxHighlighter.swift */; };
+		DS3104 /* SkillToolRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2104 /* SkillToolRegistry.swift */; };
+		DS3105 /* MCPProgressiveTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2105 /* MCPProgressiveTools.swift */; };
+		DS3106 /* ScheduleHTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2106 /* ScheduleHTTPServer.swift */; };
+		DS3107 /* PowerSaveBlocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2107 /* PowerSaveBlocker.swift */; };
+		DS3108 /* ClawWebhookServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2108 /* ClawWebhookServer.swift */; };
+		DS3109 /* ClawTaskDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2109 /* ClawTaskDetector.swift */; };
+		DS3110 /* TurnNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2110 /* TurnNotificationService.swift */; };
+		DS3111 /* SessionMemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2111 /* SessionMemoryService.swift */; };
+		DS3112 /* ScheduleAgentTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2112 /* ScheduleAgentTools.swift */; };
+		DS3113 /* ExtendedToolExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2113 /* ExtendedToolExecutor.swift */; };
+		DS3114 /* SideConversationPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2114 /* SideConversationPanelView.swift */; };
+		DS3115 /* GoalPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2115 /* GoalPanelView.swift */; };
+		DS3116 /* CodeReviewPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2116 /* CodeReviewPanelView.swift */; };
+		DS3117 /* ChatStarterGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2117 /* ChatStarterGrid.swift */; };
+		DS3118 /* SessionUsageHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2118 /* SessionUsageHeatmap.swift */; };
+		DS3119 /* PlanMarkdownPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2119 /* PlanMarkdownPanelView.swift */; };
+		DS3120 /* RuntimeDiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2120 /* RuntimeDiagnosticsView.swift */; };
+		DS3121 /* MCPTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2121 /* MCPTransport.swift */; };
+		DS3122 /* SkillRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2122 /* SkillRuntime.swift */; };
+		DS3123 /* MCPSettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2123 /* MCPSettingsPanel.swift */; };
+		DS3124 /* SkillSettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2124 /* SkillSettingsPanel.swift */; };
+		DS3125 /* MCPServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2125 /* MCPServiceTests.swift */; };
+		DS3126 /* SkillRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2126 /* SkillRuntimeTests.swift */; };
+		DS3127 /* ConversationSearchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2127 /* ConversationSearchOverlay.swift */; };
+		DS3128 /* StreamingPlainTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2128 /* StreamingPlainTextView.swift */; };
+		DS3129 /* RightToolRailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2129 /* RightToolRailView.swift */; };
+		DS3130 /* TerminalPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2130 /* TerminalPanelView.swift */; };
+		DS3131 /* ArchiveSettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2131 /* ArchiveSettingsPanel.swift */; };
+		DS3132 /* ReviewRailPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2132 /* ReviewRailPanelView.swift */; };
+		DS3133 /* FilesRailPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DS2133 /* FilesRailPanelView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -110,11 +172,73 @@
 		DS2052 /* ChangesPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangesPanelView.swift; sourceTree = "<group>"; };
 		DS2054 /* PluginsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginsView.swift; sourceTree = "<group>"; };
 		DS2060 /* WorkspacePathResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspacePathResolver.swift; sourceTree = "<group>"; };
+		DS2062 /* PhoneConnectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnectionService.swift; sourceTree = "<group>"; };
+		DS2064 /* PhoneInstallService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneInstallService.swift; sourceTree = "<group>"; };
+		DS2066 /* QRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCodeView.swift; sourceTree = "<group>"; };
+		DS2068 /* WeixinLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeixinLoginService.swift; sourceTree = "<group>"; };
+		DS2070 /* WeixinMessageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeixinMessageService.swift; sourceTree = "<group>"; };
+		DS2072 /* WindowTitleBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowTitleBar.swift; sourceTree = "<group>"; };
+		DS2074 /* BrowserPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPanelView.swift; sourceTree = "<group>"; };
+		DS2080 /* OpenClawService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenClawService.swift; sourceTree = "<group>"; };
+		DS3024 /* OpenClawServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenClawServiceTests.swift; sourceTree = "<group>"; };
 		DS3002 /* DeepSeekCodeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DeepSeekCodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DS3022 /* PhoneConnectionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnectionServiceTests.swift; sourceTree = "<group>"; };
 		DS3006 /* CommandSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSafetyTests.swift; sourceTree = "<group>"; };
 		DS3007 /* WorkspacePathResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspacePathResolverTests.swift; sourceTree = "<group>"; };
 		DS3011 /* AgentLoopIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoopIntegrationTests.swift; sourceTree = "<group>"; };
 		DS3020 /* CommandSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSafety.swift; sourceTree = "<group>"; };
+		DS2082 /* TokenEconomy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenEconomy.swift; sourceTree = "<group>"; };
+		DS2083 /* ToolStormBreaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolStormBreaker.swift; sourceTree = "<group>"; };
+		DS2084 /* MessageQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageQueue.swift; sourceTree = "<group>"; };
+		DS2085 /* SlashCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlashCommands.swift; sourceTree = "<group>"; };
+		DS2086 /* WebTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebTools.swift; sourceTree = "<group>"; };
+		DS2087 /* SkillDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillDiscovery.swift; sourceTree = "<group>"; };
+		DS2088 /* MCPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPService.swift; sourceTree = "<group>"; };
+		DS2089 /* ClawChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClawChannel.swift; sourceTree = "<group>"; };
+		DS2090 /* ClawService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClawService.swift; sourceTree = "<group>"; };
+		DS2091 /* BackgroundScheduleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundScheduleService.swift; sourceTree = "<group>"; };
+		DS2092 /* ScheduleDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleDetector.swift; sourceTree = "<group>"; };
+		DS2093 /* GitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitService.swift; sourceTree = "<group>"; };
+		DS2094 /* ExternalEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalEditor.swift; sourceTree = "<group>"; };
+		DS2095 /* FileTreeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeService.swift; sourceTree = "<group>"; };
+		DS2096 /* FileTreePanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreePanelView.swift; sourceTree = "<group>"; };
+		DS2097 /* FilePreviewPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePreviewPanelView.swift; sourceTree = "<group>"; };
+		DS2098 /* SessionHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionHeaderView.swift; sourceTree = "<group>"; };
+		DS2099 /* PluginMarketplaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginMarketplaceView.swift; sourceTree = "<group>"; };
+		DS2100 /* CodeReviewFinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewFinding.swift; sourceTree = "<group>"; };
+		DS2101 /* PlanFileService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanFileService.swift; sourceTree = "<group>"; };
+		DS2102 /* DevURLDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevURLDetector.swift; sourceTree = "<group>"; };
+		DS2103 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
+		DS2104 /* SkillToolRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillToolRegistry.swift; sourceTree = "<group>"; };
+		DS2105 /* MCPProgressiveTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPProgressiveTools.swift; sourceTree = "<group>"; };
+		DS2106 /* ScheduleHTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleHTTPServer.swift; sourceTree = "<group>"; };
+		DS2107 /* PowerSaveBlocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerSaveBlocker.swift; sourceTree = "<group>"; };
+		DS2108 /* ClawWebhookServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClawWebhookServer.swift; sourceTree = "<group>"; };
+		DS2109 /* ClawTaskDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClawTaskDetector.swift; sourceTree = "<group>"; };
+		DS2110 /* TurnNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnNotificationService.swift; sourceTree = "<group>"; };
+		DS2111 /* SessionMemoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionMemoryService.swift; sourceTree = "<group>"; };
+		DS2112 /* ScheduleAgentTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleAgentTools.swift; sourceTree = "<group>"; };
+		DS2113 /* ExtendedToolExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtendedToolExecutor.swift; sourceTree = "<group>"; };
+		DS2114 /* SideConversationPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideConversationPanelView.swift; sourceTree = "<group>"; };
+		DS2115 /* GoalPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalPanelView.swift; sourceTree = "<group>"; };
+		DS2116 /* CodeReviewPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeReviewPanelView.swift; sourceTree = "<group>"; };
+		DS2117 /* ChatStarterGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatStarterGrid.swift; sourceTree = "<group>"; };
+		DS2118 /* SessionUsageHeatmap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionUsageHeatmap.swift; sourceTree = "<group>"; };
+		DS2119 /* PlanMarkdownPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanMarkdownPanelView.swift; sourceTree = "<group>"; };
+		DS2120 /* RuntimeDiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeDiagnosticsView.swift; sourceTree = "<group>"; };
+		DS2121 /* MCPTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPTransport.swift; sourceTree = "<group>"; };
+		DS2122 /* SkillRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillRuntime.swift; sourceTree = "<group>"; };
+		DS2123 /* MCPSettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPSettingsPanel.swift; sourceTree = "<group>"; };
+		DS2124 /* SkillSettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillSettingsPanel.swift; sourceTree = "<group>"; };
+		DS2125 /* MCPServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServiceTests.swift; sourceTree = "<group>"; };
+		DS2126 /* SkillRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillRuntimeTests.swift; sourceTree = "<group>"; };
+		DS2127 /* ConversationSearchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSearchOverlay.swift; sourceTree = "<group>"; };
+		DS2128 /* StreamingPlainTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingPlainTextView.swift; sourceTree = "<group>"; };
+		DS2129 /* RightToolRailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightToolRailView.swift; sourceTree = "<group>"; };
+		DS2130 /* TerminalPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPanelView.swift; sourceTree = "<group>"; };
+		DS2131 /* ArchiveSettingsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveSettingsPanel.swift; sourceTree = "<group>"; };
+		DS2132 /* ReviewRailPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRailPanelView.swift; sourceTree = "<group>"; };
+		DS2133 /* FilesRailPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesRailPanelView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +297,8 @@
 				DS1019 /* TodoItem.swift */,
 				DS1020 /* ScheduledTask.swift */,
 				DS1031 /* Usage.swift */,
+				DS2089 /* ClawChannel.swift */,
+				DS2100 /* CodeReviewFinding.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -190,11 +316,44 @@
 				DS1023 /* AgentRunner.swift */,
 				DS1024 /* WorkspaceAccess.swift */,
 				DS2060 /* WorkspacePathResolver.swift */,
+				DS2062 /* PhoneConnectionService.swift */,
+				DS2064 /* PhoneInstallService.swift */,
+				DS2068 /* WeixinLoginService.swift */,
+				DS2070 /* WeixinMessageService.swift */,
 				DS1025 /* ScheduleEngine.swift */,
 				DS1026 /* Persistence.swift */,
 				DS1035 /* ReadTracker.swift */,
 				DS1036 /* ToolHost.swift */,
 				DS1037 /* TimelineProjector.swift */,
+				DS2080 /* OpenClawService.swift */,
+				DS2082 /* TokenEconomy.swift */,
+				DS2083 /* ToolStormBreaker.swift */,
+				DS2084 /* MessageQueue.swift */,
+				DS2085 /* SlashCommands.swift */,
+				DS2086 /* WebTools.swift */,
+				DS2087 /* SkillDiscovery.swift */,
+				DS2088 /* MCPService.swift */,
+				DS2121 /* MCPTransport.swift */,
+				DS2122 /* SkillRuntime.swift */,
+				DS2090 /* ClawService.swift */,
+				DS2091 /* BackgroundScheduleService.swift */,
+				DS2092 /* ScheduleDetector.swift */,
+				DS2093 /* GitService.swift */,
+				DS2094 /* ExternalEditor.swift */,
+				DS2095 /* FileTreeService.swift */,
+				DS2101 /* PlanFileService.swift */,
+				DS2102 /* DevURLDetector.swift */,
+				DS2103 /* SyntaxHighlighter.swift */,
+				DS2104 /* SkillToolRegistry.swift */,
+				DS2105 /* MCPProgressiveTools.swift */,
+				DS2106 /* ScheduleHTTPServer.swift */,
+				DS2107 /* PowerSaveBlocker.swift */,
+				DS2108 /* ClawWebhookServer.swift */,
+				DS2109 /* ClawTaskDetector.swift */,
+				DS2110 /* TurnNotificationService.swift */,
+				DS2111 /* SessionMemoryService.swift */,
+				DS2112 /* ScheduleAgentTools.swift */,
+				DS2113 /* ExtendedToolExecutor.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -202,6 +361,7 @@
 		DS0006 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				DS0025 /* Browser */,
 				DS2056 /* Changes */,
 				DS2057 /* Plugins */,
 				DS1007 /* ContentView.swift */,
@@ -213,6 +373,7 @@
 				DS0022 /* Todo */,
 				DS0023 /* Schedule */,
 				DS0024 /* Usage */,
+				DS0027 /* Files */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -221,6 +382,7 @@
 			isa = PBXGroup;
 			children = (
 				DS1008 /* SidebarView.swift */,
+				DS2127 /* ConversationSearchOverlay.swift */,
 			);
 			path = Sidebar;
 			sourceTree = "<group>";
@@ -233,8 +395,19 @@
 				DS1010 /* MessageRowView.swift */,
 				DS1011 /* ComposerView.swift */,
 				DS1012 /* MarkdownTextView.swift */,
+				DS2128 /* StreamingPlainTextView.swift */,
 				DS1028 /* ToolCallCardView.swift */,
 				DS1038 /* TurnTimelineView.swift */,
+				DS2098 /* SessionHeaderView.swift */,
+				DS2114 /* SideConversationPanelView.swift */,
+				DS2115 /* GoalPanelView.swift */,
+				DS2116 /* CodeReviewPanelView.swift */,
+				DS2117 /* ChatStarterGrid.swift */,
+				DS2118 /* SessionUsageHeatmap.swift */,
+				DS2129 /* RightToolRailView.swift */,
+				DS2130 /* TerminalPanelView.swift */,
+				DS2132 /* ReviewRailPanelView.swift */,
+				DS2133 /* FilesRailPanelView.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -243,6 +416,7 @@
 			isa = PBXGroup;
 			children = (
 				DS1013 /* PlanView.swift */,
+				DS2119 /* PlanMarkdownPanelView.swift */,
 			);
 			path = Plan;
 			sourceTree = "<group>";
@@ -251,6 +425,10 @@
 			isa = PBXGroup;
 			children = (
 				DS1014 /* SettingsView.swift */,
+				DS2120 /* RuntimeDiagnosticsView.swift */,
+				DS2123 /* MCPSettingsPanel.swift */,
+				DS2124 /* SkillSettingsPanel.swift */,
+				DS2131 /* ArchiveSettingsPanel.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -270,6 +448,10 @@
 				DS3006 /* CommandSafetyTests.swift */,
 				DS3007 /* WorkspacePathResolverTests.swift */,
 				DS3011 /* AgentLoopIntegrationTests.swift */,
+				DS3022 /* PhoneConnectionServiceTests.swift */,
+				DS3024 /* OpenClawServiceTests.swift */,
+				DS2125 /* MCPServiceTests.swift */,
+				DS2126 /* SkillRuntimeTests.swift */,
 			);
 			path = DeepSeekCodeTests;
 			sourceTree = "<group>";
@@ -277,7 +459,9 @@
 		DS0021 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				DS2066 /* QRCodeView.swift */,
 				DS1027 /* Theme.swift */,
+				DS2072 /* WindowTitleBar.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -319,8 +503,26 @@
 			isa = PBXGroup;
 			children = (
 				DS2054 /* PluginsView.swift */,
+				DS2099 /* PluginMarketplaceView.swift */,
 			);
 			path = Plugins;
+			sourceTree = "<group>";
+		};
+		DS0027 /* Files */ = {
+			isa = PBXGroup;
+			children = (
+				DS2096 /* FileTreePanelView.swift */,
+				DS2097 /* FilePreviewPanelView.swift */,
+			);
+			path = Files;
+			sourceTree = "<group>";
+		};
+		DS0025 /* Browser */ = {
+			isa = PBXGroup;
+			children = (
+				DS2074 /* BrowserPanelView.swift */,
+			);
+			path = Browser;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -479,6 +681,64 @@
 				DS2036 /* TurnTimelineView.swift in Sources */,
 				DS2037 /* PhoneConnectionView.swift in Sources */,
 				DS2061 /* WorkspacePathResolver.swift in Sources */,
+				DS2063 /* PhoneConnectionService.swift in Sources */,
+				DS2065 /* PhoneInstallService.swift in Sources */,
+				DS2067 /* QRCodeView.swift in Sources */,
+				DS2069 /* WeixinLoginService.swift in Sources */,
+				DS2071 /* WeixinMessageService.swift in Sources */,
+				DS2073 /* WindowTitleBar.swift in Sources */,
+				DS2075 /* BrowserPanelView.swift in Sources */,
+				DS2081 /* OpenClawService.swift in Sources */,
+				DS3082 /* TokenEconomy.swift in Sources */,
+				DS3083 /* ToolStormBreaker.swift in Sources */,
+				DS3084 /* MessageQueue.swift in Sources */,
+				DS3085 /* SlashCommands.swift in Sources */,
+				DS3086 /* WebTools.swift in Sources */,
+				DS3087 /* SkillDiscovery.swift in Sources */,
+				DS3088 /* MCPService.swift in Sources */,
+				DS3089 /* ClawChannel.swift in Sources */,
+				DS3090 /* ClawService.swift in Sources */,
+				DS3091 /* BackgroundScheduleService.swift in Sources */,
+				DS3092 /* ScheduleDetector.swift in Sources */,
+				DS3093 /* GitService.swift in Sources */,
+				DS3094 /* ExternalEditor.swift in Sources */,
+				DS3095 /* FileTreeService.swift in Sources */,
+				DS3096 /* FileTreePanelView.swift in Sources */,
+				DS3097 /* FilePreviewPanelView.swift in Sources */,
+				DS3098 /* SessionHeaderView.swift in Sources */,
+				DS3099 /* PluginMarketplaceView.swift in Sources */,
+				DS3100 /* CodeReviewFinding.swift in Sources */,
+				DS3101 /* PlanFileService.swift in Sources */,
+				DS3102 /* DevURLDetector.swift in Sources */,
+				DS3103 /* SyntaxHighlighter.swift in Sources */,
+				DS3104 /* SkillToolRegistry.swift in Sources */,
+				DS3105 /* MCPProgressiveTools.swift in Sources */,
+				DS3106 /* ScheduleHTTPServer.swift in Sources */,
+				DS3107 /* PowerSaveBlocker.swift in Sources */,
+				DS3108 /* ClawWebhookServer.swift in Sources */,
+				DS3109 /* ClawTaskDetector.swift in Sources */,
+				DS3110 /* TurnNotificationService.swift in Sources */,
+				DS3111 /* SessionMemoryService.swift in Sources */,
+				DS3112 /* ScheduleAgentTools.swift in Sources */,
+				DS3113 /* ExtendedToolExecutor.swift in Sources */,
+				DS3114 /* SideConversationPanelView.swift in Sources */,
+				DS3115 /* GoalPanelView.swift in Sources */,
+				DS3116 /* CodeReviewPanelView.swift in Sources */,
+				DS3117 /* ChatStarterGrid.swift in Sources */,
+				DS3118 /* SessionUsageHeatmap.swift in Sources */,
+				DS3119 /* PlanMarkdownPanelView.swift in Sources */,
+				DS3120 /* RuntimeDiagnosticsView.swift in Sources */,
+				DS3121 /* MCPTransport.swift in Sources */,
+				DS3122 /* SkillRuntime.swift in Sources */,
+				DS3123 /* MCPSettingsPanel.swift in Sources */,
+				DS3124 /* SkillSettingsPanel.swift in Sources */,
+				DS3127 /* ConversationSearchOverlay.swift in Sources */,
+				DS3128 /* StreamingPlainTextView.swift in Sources */,
+				DS3129 /* RightToolRailView.swift in Sources */,
+				DS3130 /* TerminalPanelView.swift in Sources */,
+				DS3131 /* ArchiveSettingsPanel.swift in Sources */,
+				DS3132 /* ReviewRailPanelView.swift in Sources */,
+				DS3133 /* FilesRailPanelView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -489,6 +749,10 @@
 				DS3008 /* CommandSafetyTests.swift in Sources */,
 				DS3009 /* WorkspacePathResolverTests.swift in Sources */,
 				DS3010 /* AgentLoopIntegrationTests.swift in Sources */,
+				DS3023 /* PhoneConnectionServiceTests.swift in Sources */,
+				DS3025 /* OpenClawServiceTests.swift in Sources */,
+				DS3125 /* MCPServiceTests.swift in Sources */,
+				DS3126 /* SkillRuntimeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -549,7 +813,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -608,7 +872,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -634,7 +898,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -661,7 +925,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -683,7 +947,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -705,7 +969,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deepseekcode.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

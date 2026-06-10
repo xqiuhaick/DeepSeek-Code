@@ -24,132 +24,128 @@ struct RiskBadge: View {
     }
 }
 
-// MARK: - Approval card (Codex-style)
-// Rich, interactive approval surface shown inline in the timeline while a tool waits
-// for the user. Shows working dir, risk, new-vs-overwrite, workspace escape, and a
-// pre-execution diff preview, with allow-once / always-allow / deny.
+// MARK: - Approval card (Codex choice-card style)
+// Numbered options + skip / submit — matches inline Codex approval UI.
+
+private struct ApprovalChoice: Identifiable {
+    let id: ApprovalDecision
+    let label: String
+    var decision: ApprovalDecision { id }
+}
 
 struct ApprovalCardView: View {
     @Environment(AppState.self) private var appState
     let block: TurnBlock
     let invocation: ToolInvocation?
 
+    @State private var selectedIndex = 0
+    @FocusState private var focused: Bool
+
     private var info: ToolApprovalInfo? { ToolApprovalInfo.fromMetadata(block.metadata) }
     private var kind: ToolKind? { block.toolCall?.kind }
 
+    private var choices: [ApprovalChoice] {
+        [
+            ApprovalChoice(id: .approve, label: "是"),
+            ApprovalChoice(id: .approveAlways, label: alwaysAllowOptionLabel),
+            ApprovalChoice(id: .deny, label: "否，请告知 Agent 如何调整"),
+        ]
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            details
-            if let preview = block.diffText, !preview.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("预览 diff").font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary)
-                    DiffView(diffText: preview)
-                }
-            }
-            buttons
-        }
-        .padding(14)
-        .background(Theme.elevatedBackground, in: RoundedRectangle(cornerRadius: Theme.rCard))
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.rCard)
-                .stroke(borderColor, lineWidth: 1)
-        )
-        .frame(maxWidth: 680, alignment: .leading)
-    }
+        ChoiceCardContainer {
+            ChoiceCardPrompt(text: promptText)
 
-    private var header: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10).fill(Theme.running.opacity(0.14))
-                Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.running)
+            if let code = primarySnippet, !code.isEmpty {
+                ChoiceCardCodeBlock(code: code)
             }
-            .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("需要批准").font(.system(size: 13, weight: .semibold))
-                Text(verb).font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let info { RiskBadge(risk: info.risk) }
-        }
-    }
 
-    @ViewBuilder
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if kind == .runCommand, let cmd = block.toolCall?.string("command") {
-                CodeBlockView(language: "bash", code: cmd)
-            }
-            if let info {
-                if let target = info.targetPath {
-                    InfoRow(label: "文件", value: target, mono: true)
-                }
-                if let cwd = info.workingDirectory {
-                    InfoRow(label: "工作目录", value: cwd, mono: true)
-                }
-                if kind == .writeFile || kind == .editFile {
-                    InfoRow(label: "操作", valueView: AnyView(
-                        HeaderTag(text: info.isOverwrite ? "覆盖已有文件" : "新建文件")))
-                }
-                InfoRow(label: "修改文件", valueView: AnyView(
-                    Text(info.modifiesFiles ? "是" : "否")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(info.modifiesFiles ? Theme.running : .secondary)))
-                if info.escapesWorkspace {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 11)).foregroundStyle(Theme.failure)
-                        Text("路径超出工作区")
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.failure)
+            VStack(spacing: 0) {
+                ForEach(Array(choices.enumerated()), id: \.offset) { index, choice in
+                    if index > 0 {
+                        Divider().padding(.leading, 34)
+                    }
+                    ChoiceOptionRow(
+                        index: index + 1,
+                        text: choice.label,
+                        isSelected: index == selectedIndex
+                    ) {
+                        selectedIndex = index
                     }
                 }
-                if !info.riskReasons.isEmpty {
-                    Text(info.riskReasons.joined(separator: " · "))
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
-        }
-    }
 
-    private var buttons: some View {
-        HStack(spacing: 8) {
-            Button("允许一次") { respond(.approve) }
-                .buttonStyle(.borderedProminent).controlSize(.small)
-                .keyboardShortcut(.return, modifiers: [])
-            Button(alwaysAllowLabel) { respond(.approveAlways) }
-                .buttonStyle(.bordered).controlSize(.small)
-            Button("拒绝") { respond(.deny) }
-                .buttonStyle(.bordered).controlSize(.small)
-            Spacer()
+            ChoiceCardFooter(
+                onSkip: { respond(.deny) },
+                onSubmit: { respond(choices[selectedIndex].decision) }
+            )
         }
+        .frame(maxWidth: 680, alignment: .leading)
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onAppear { focused = true }
         .disabled(invocation == nil)
+        .onKeyPress(.upArrow) {
+            selectedIndex = max(0, selectedIndex - 1)
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            selectedIndex = min(choices.count - 1, selectedIndex + 1)
+            return .handled
+        }
+        .onKeyPress(.return) {
+            guard invocation != nil else { return .ignored }
+            respond(choices[selectedIndex].decision)
+            return .handled
+        }
     }
 
-    private var alwaysAllowLabel: String {
-        kind == .runCommand ? "始终允许命令" : "始终允许此类"
+    private var promptText: String {
+        let trimmed = block.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        switch kind {
+        case .runCommand:
+            return "是否允许 Agent 运行以下命令？"
+        case .writeFile:
+            return "是否允许 Agent 写入以下文件？"
+        case .editFile:
+            return "是否允许 Agent 编辑以下文件？"
+        case .computerUse:
+            return "是否允许 Agent 操控本机？"
+        case .webFetch, .webSearch:
+            return "是否允许 Agent 访问网络？"
+        default:
+            return "是否允许 Agent 执行此操作？"
+        }
+    }
+
+    private var primarySnippet: String? {
+        if kind == .runCommand, let cmd = block.toolCall?.string("command") {
+            return cmd
+        }
+        if let target = info?.targetPath ?? block.toolCall?.string("path") {
+            return target
+        }
+        if let preview = block.diffText, !preview.isEmpty {
+            return String(preview.prefix(1200))
+        }
+        return info?.commandText
+    }
+
+    private var alwaysAllowOptionLabel: String {
+        if kind == .runCommand, let cmd = block.toolCall?.string("command"), !cmd.isEmpty {
+            let prefix = String(cmd.prefix(48))
+            let suffix = cmd.count > 48 ? "…" : ""
+            return "是，且对于以后以 `\(prefix)\(suffix)` 开头的命令不再询问"
+        }
+        return "是，且对于此类操作不再询问"
     }
 
     private func respond(_ decision: ApprovalDecision) {
         guard let invocation else { return }
         appState.respond(to: invocation, decision: decision)
     }
-
-    private var verb: String {
-        switch kind {
-        case .runCommand: return "运行命令"
-        case .writeFile:  return "写入文件"
-        case .editFile:   return "编辑文件"
-        case .readFile:   return "读取文件"
-        case .listDir:    return "列出目录"
-        case .grep:       return "搜索"
-        case .updatePlan: return "更新计划"
-        case nil:         return block.title ?? "工具调用"
-        }
-    }
-
-    private var borderColor: Color { Theme.running.opacity(0.45) }
 }
 
 // MARK: - Small labelled info row
@@ -343,28 +339,42 @@ struct ReadResultView: View {
     let resolvedPath: String?
     let displayPath: String?
     let snippet: String?
+    var workspacePath: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let displayPath {
-                Button {
-                    if let abs = resolvedPath { appState.openFile(abs) }
-                } label: {
+                Button(action: previewInApp) {
                     HStack(spacing: 6) {
                         Image(systemName: "doc.text").font(.system(size: 11))
                         Text(displayPath).font(Theme.mono(11)).lineLimit(1).truncationMode(.middle)
-                        Image(systemName: "arrow.up.forward.app").font(.system(size: 10))
                         Spacer()
                     }
                     .foregroundStyle(Theme.accent)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(resolvedPath == nil)
+                .disabled(!canPreview)
             }
             if let snippet, !snippet.isEmpty {
-                CodeBlockView(language: "", code: String(snippet.prefix(2000)))
+                Button(action: previewInApp) {
+                    CodeBlockView(language: "", code: String(snippet.prefix(2000)))
+                }
+                .buttonStyle(.plain)
+                .disabled(!canPreview)
             }
+        }
+    }
+
+    private var canPreview: Bool {
+        resolvedPath != nil || displayPath != nil
+    }
+
+    private func previewInApp() {
+        if let abs = resolvedPath {
+            appState.previewWorkspaceFile(abs, workspace: workspacePath, revealFileTree: false)
+        } else if let displayPath {
+            appState.previewWorkspaceFile(displayPath, workspace: workspacePath, revealFileTree: false)
         }
     }
 }

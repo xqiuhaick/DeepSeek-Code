@@ -1,12 +1,41 @@
 # DeepSeek Code
 
-Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs local tools (read/write files, grep, shell commands), and supports plan mode, scheduled tasks, change review, and plugin permissions.
+[English](./README.md) | [简体中文](./README.zh-CN.md)
+
+Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs local tools (read/write files, grep, shell commands), and ships plan mode, MCP, skills, scheduled tasks, phone/IM bridges, and change review — all in a single native app.
+
+> **Disclaimer:** This is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by DeepSeek. See [ATTRIBUTION.md](./ATTRIBUTION.md) for inspiration credits and third-party integration notes.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+## Features
+
+| Area | What you get |
+|------|----------------|
+| **Agent loop** | Streaming chat, tool calling, turn timeline, slash commands, side conversations |
+| **Workspace** | Read-only / workspace-write / full-access modes with path guardrails |
+| **Approvals** | Auto-approve, edits+commands, or approve-everything; dangerous shell patterns always blocked |
+| **Plan & todos** | Plan panel, markdown plan files, goal tracking, per-thread todos |
+| **Changes** | Diff review rail, code review findings, file tree + preview panels |
+| **MCP** | Server config UI, stdio/SSE transport, progressive `mcp_search` tool discovery |
+| **Skills** | Discovery from disk, runtime loading, settings panel |
+| **Schedule** | Cron-like tasks, HTTP tick server, background schedule service |
+| **Phone / IM** | Feishu, Lark, WeChat QR login, OpenClaw gateway connection |
+| **Built-in tools** | Browser panel, terminal panel, web search/fetch, git helpers |
+| **Plugins** | Permission-scoped plugin marketplace |
+| **Token economy** | Session usage heatmap, cache hit/miss tracking |
 
 ## Requirements
 
-- macOS 14.0 or later
+- **macOS 26** (recommended) — developed and tested on macOS 26; UI is tuned for native macOS 26 styling (see `Theme.swift`). Older macOS releases are not supported or guaranteed.
 - Xcode 15+ (Swift 6)
 - A [DeepSeek API key](https://platform.deepseek.com/)
+
+Optional integrations:
+
+- [OpenClaw CLI](https://openclaw.ai) for gateway / phone connection
+- MCP servers you configure in Settings
+- Feishu / Lark OAuth app credentials (for phone bridge)
 
 ## Build & Run
 
@@ -14,7 +43,7 @@ Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs
 2. Select the **DeepSeekCode** scheme and your Mac as the run destination.
 3. Press **⌘R** to build and run.
 
-From the command line (with full Xcode installed):
+From the command line (requires full Xcode, not Command Line Tools only):
 
 ```bash
 xcodebuild -scheme DeepSeekCode -configuration Debug build
@@ -44,13 +73,32 @@ xcodebuild -scheme DeepSeekCode -configuration Debug build
 
 Dangerous shell patterns (`rm`, `sudo`, `git push`, etc.) always require approval regardless of policy.
 
-## Tests
+## MCP & Skills
 
-Unit tests cover command safety classification and workspace path resolution:
+- **MCP:** Add servers in Settings → MCP. Supports stdio and HTTP/SSE transports. Large tool catalogs use progressive discovery so prompts stay lean.
+- **Skills:** Place skill folders on disk; the app discovers and registers them automatically. Manage enablement in Settings → Skills.
+
+## Schedule & Phone Connection
+
+- **Schedule:** Create recurring tasks in the Automation panel. A local HTTP server receives tick events; background helper scripts can trigger runs while the app is open.
+- **Phone / IM:** Connect Feishu, Lark, WeChat, or OpenClaw from the phone connection panel. WeChat uses an experimental iLink QR flow — see [ATTRIBUTION.md](./ATTRIBUTION.md).
+
+## Tests
 
 ```bash
 xcodebuild test -scheme DeepSeekCode -destination 'platform=macOS'
 ```
+
+Test targets:
+
+| Suite | Covers |
+|-------|--------|
+| `CommandSafetyTests` | Shell command risk classification |
+| `WorkspacePathResolverTests` | Workspace path resolution |
+| `MCPServiceTests` | MCP config parsing |
+| `SkillRuntimeTests` | Skill loading |
+| `OpenClawServiceTests` | OpenClaw CLI detection |
+| `PhoneConnectionServiceTests` | Dashboard URL parsing |
 
 ### Live API smoke test (optional)
 
@@ -71,18 +119,34 @@ HTTPS to `api.deepseek.com` is allowed by default. Local development endpoints (
 
 ```
 DeepSeekCode/
-  AppState.swift          # Global state, approvals, persistence
+  AppState.swift              # Global state, approvals, persistence
+  Models/                     # Chat, agent, schedule, usage models
   Services/
-    AgentRunner.swift     # Agent loop
-    DeepSeekClient.swift  # Streaming API client
-    ToolExecutor.swift    # Local tools
-    CommandSafety.swift   # Shell command risk classification
-  Views/                  # SwiftUI UI
-DeepSeekCodeTests/        # Unit & integration tests
+    AgentRunner.swift         # Agent loop
+    DeepSeekClient.swift      # Streaming API client
+    ToolExecutor.swift        # Local tools
+    MCPService.swift          # MCP server management
+    SkillRuntime.swift        # Skills discovery & execution
+    PhoneConnectionService.swift
+    BackgroundScheduleService.swift
+    ...
+  Views/                      # SwiftUI UI
+DeepSeekCodeTests/            # Unit & integration tests
 ```
 
-## Security Notes
+## Security
 
 - The app **does not use the App Sandbox** so it can run builds, tests, and git like a developer tool.
-- `run_command` is a guardrail (heuristic), not a sandbox. Review approvals carefully in **Full access** mode.
-- Never commit API keys. The key lives only in your Keychain.
+- `run_command` uses heuristic guardrails (`CommandSafety`), not a true sandbox. Review approvals carefully in **Full access** mode.
+- API keys live only in Keychain. Never commit secrets.
+- Report vulnerabilities privately — see [SECURITY.md](./SECURITY.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug reports and pull requests are welcome.
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
+
+Inspired in part by [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI); details in [ATTRIBUTION.md](./ATTRIBUTION.md).

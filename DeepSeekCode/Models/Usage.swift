@@ -52,6 +52,7 @@ final class UsageStore {
     var totalMessages: Int = 0
 
     @ObservationIgnored private static let key = "ds_usage_v1"
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     private static let formatter: DateFormatter = {
         let f = DateFormatter()
@@ -79,11 +80,17 @@ final class UsageStore {
         day.cost += pricing.cost(cacheHit: cacheHit, cacheMiss: cacheMiss, output: completion)
         day.savings += pricing.savings(cacheHit: cacheHit)
         days[k] = day
-        save()
+        scheduleSave()
     }
 
-    func incrementSession() { totalSessions += 1; save() }
-    func incrementMessage() { totalMessages += 1; save() }
+    func incrementSession() { totalSessions += 1; scheduleSave() }
+    func incrementMessage() { totalMessages += 1; scheduleSave() }
+
+    func flushSave() {
+        saveTask?.cancel()
+        saveTask = nil
+        saveNow()
+    }
 
     // MARK: Derived stats
 
@@ -139,6 +146,18 @@ final class UsageStore {
 
     func tokens(on date: Date) -> Int { days[Self.key(for: date)]?.totalTokens ?? 0 }
 
+    /// Last N calendar days for heatmap (oldest first).
+    func daysForHeatmap(days count: Int) -> [UsageDay] {
+        let cal = Calendar.current
+        var out: [UsageDay] = []
+        for offset in stride(from: count - 1, through: 0, by: -1) {
+            guard let date = cal.date(byAdding: .day, value: -offset, to: Date()) else { continue }
+            let k = Self.key(for: date)
+            out.append(days[k] ?? UsageDay(date: k))
+        }
+        return out
+    }
+
     /// Earliest day with any usage — used to size the "全部" heatmap window.
     var earliestActiveDate: Date? {
         days.values
@@ -155,7 +174,16 @@ final class UsageStore {
         var totalMessages: Int
     }
 
-    private func save() {
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            saveNow()
+        }
+    }
+
+    private func saveNow() {
         let snap = Snapshot(days: days, totalSessions: totalSessions, totalMessages: totalMessages)
         if let data = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(data, forKey: Self.key)

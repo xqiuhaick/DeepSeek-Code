@@ -102,6 +102,26 @@ enum ToolApproval {
                 riskReasons: [], targetPath: call.string("path"), isOverwrite: false,
                 escapesWorkspace: pathEscapes(call.string("path"), workspace: workspace, permission: permission),
                 previewDiff: nil, commandText: nil)
+        case .webFetch, .webSearch:
+            return ToolApprovalInfo(
+                workingDirectory: workspace, modifiesFiles: false, risk: .low,
+                riskReasons: [], targetPath: call.string("url") ?? call.string("query"),
+                isOverwrite: false, escapesWorkspace: false, previewDiff: nil, commandText: nil)
+        case .computerUse:
+            let task = call.string("task") ?? ""
+            return ToolApprovalInfo(
+                workingDirectory: workspace,
+                modifiesFiles: true,
+                risk: .high,
+                riskReasons: [
+                    "通过 OpenClaw 控制本机（打开应用、浏览器、桌面操作）",
+                    "需要 OpenClaw Gateway 运行，并可能触发系统权限提示"
+                ],
+                targetPath: nil,
+                isOverwrite: false,
+                escapesWorkspace: true,
+                previewDiff: nil,
+                commandText: task)
         case .updatePlan, nil:
             return ToolApprovalInfo(
                 workingDirectory: workspace, modifiesFiles: false, risk: .low,

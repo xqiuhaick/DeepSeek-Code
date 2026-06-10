@@ -62,18 +62,83 @@ enum ApprovalPolicy: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-/// Reasoning effort for the thinking (reasoner) model, surfaced next to the
-/// send button. Mapped to the OpenAI-compatible `reasoning_effort` field.
-enum ReasoningEffort: String, CaseIterable, Identifiable, Codable {
-    case low, medium, high
+/// Composer-facing access preset (Codex-style): bundles permission + approval.
+enum AccessPreset: String, CaseIterable, Identifiable {
+    case requestApproval
+    case smartApproval
+    case fullAccess
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .low:    return "低"
-        case .medium: return "中"
-        case .high:   return "高"
+        case .requestApproval: return "请求批准"
+        case .smartApproval:   return "替我审批"
+        case .fullAccess:      return "完全访问"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .requestApproval: return "编辑外部文件和使用互联网时始终询问"
+        case .smartApproval:   return "仅对检测到的风险操作请求批准"
+        case .fullAccess:      return "可不受限制地访问互联网和您电脑上的任何文件"
+        }
+    }
+
+    var sfSymbol: String {
+        switch self {
+        case .requestApproval: return "hand.raised"
+        case .smartApproval:   return "checkmark.shield"
+        case .fullAccess:      return "exclamationmark.circle"
+        }
+    }
+
+    var permissionMode: PermissionMode {
+        switch self {
+        case .requestApproval, .smartApproval: return .workspaceWrite
+        case .fullAccess:                      return .fullAccess
+        }
+    }
+
+    var approvalPolicy: ApprovalPolicy {
+        switch self {
+        case .requestApproval: return .approveAll
+        case .smartApproval:   return .approveEdits
+        case .fullAccess:      return .autoApprove
+        }
+    }
+
+    static func matching(permission: PermissionMode, approval: ApprovalPolicy) -> AccessPreset {
+        switch (permission, approval) {
+        case (.fullAccess, .autoApprove): return .fullAccess
+        case (_, .approveAll):            return .requestApproval
+        case (.readOnly, _):             return .requestApproval
+        default:                          return .smartApproval
+        }
+    }
+
+    @MainActor
+    func apply(to settings: AgentSettings) {
+        settings.permissionMode = permissionMode
+        settings.approvalPolicy = approvalPolicy
+    }
+}
+
+/// Reasoning effort for the thinking (reasoner) model, surfaced next to the
+/// send button. Mapped to the OpenAI-compatible `reasoning_effort` field.
+enum ReasoningEffort: String, CaseIterable, Identifiable, Codable {
+    case low, medium, high
+    case ultraHigh = "xhigh"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .low:       return "低"
+        case .medium:    return "中"
+        case .high:      return "高"
+        case .ultraHigh: return "超高"
         }
     }
 }
@@ -107,6 +172,10 @@ final class AgentSettings {
     var showReasoning: Bool {
         didSet { UserDefaults.standard.set(showReasoning, forKey: "ds_showReasoning") }
     }
+    /// When enabled, long conversations are summarized automatically between turns.
+    var compactionEnabled: Bool {
+        didSet { UserDefaults.standard.set(compactionEnabled, forKey: "ds_compactionEnabled") }
+    }
     /// Model context window in tokens, used as the denominator for the compaction trigger.
     var compactionContextTokens: Int {
         didSet { UserDefaults.standard.set(compactionContextTokens, forKey: "ds_compactionContextTokens") }
@@ -126,6 +195,36 @@ final class AgentSettings {
     var commandTimeout: TimeInterval {
         didSet { UserDefaults.standard.set(commandTimeout, forKey: "ds_commandTimeout") }
     }
+    /// Expose OpenClaw computer-use (`computer_use` tool) to the agent.
+    var computerUseEnabled: Bool {
+        didSet { UserDefaults.standard.set(computerUseEnabled, forKey: "ds_computerUseEnabled") }
+    }
+    /// OpenClaw agent id passed to `openclaw agent --agent`.
+    var openclawAgentID: String {
+        didSet { UserDefaults.standard.set(openclawAgentID, forKey: "ds_openclawAgentID") }
+    }
+    /// Wall-clock limit for a single computer_use turn, in seconds.
+    var computerUseTimeout: TimeInterval {
+        didSet { UserDefaults.standard.set(computerUseTimeout, forKey: "ds_computerUseTimeout") }
+    }
+    var webToolsEnabled: Bool {
+        didSet { UserDefaults.standard.set(webToolsEnabled, forKey: "ds_webToolsEnabled") }
+    }
+    var mcpEnabled: Bool {
+        didSet { UserDefaults.standard.set(mcpEnabled, forKey: "ds_mcpEnabled") }
+    }
+    var skillsEnabled: Bool {
+        didSet { UserDefaults.standard.set(skillsEnabled, forKey: "ds_skillsEnabled") }
+    }
+    var skillExtraRoots: [String] {
+        didSet { UserDefaults.standard.set(skillExtraRoots, forKey: "ds_skillExtraRoots") }
+    }
+    var tokenEconomyEnabled: Bool {
+        didSet { UserDefaults.standard.set(tokenEconomyEnabled, forKey: "ds_tokenEconomyEnabled") }
+    }
+    var backgroundScheduleEnabled: Bool {
+        didSet { UserDefaults.standard.set(backgroundScheduleEnabled, forKey: "ds_backgroundSchedule") }
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -137,10 +236,20 @@ final class AgentSettings {
         baseURL = d.string(forKey: "ds_baseURL") ?? "https://api.deepseek.com"
         reasoningEffort = ReasoningEffort(rawValue: d.string(forKey: "ds_reasoningEffort") ?? "") ?? .medium
         showReasoning = d.object(forKey: "ds_showReasoning") as? Bool ?? false
+        compactionEnabled = d.object(forKey: "ds_compactionEnabled") as? Bool ?? true
         compactionContextTokens = d.object(forKey: "ds_compactionContextTokens") as? Int ?? 65_536
         compactionThresholdRatio = d.object(forKey: "ds_compactionThresholdRatio") as? Double ?? 0.7
         compactionKeepRecentMessages = d.object(forKey: "ds_compactionKeepRecentMessages") as? Int ?? 6
         commandTimeout = d.object(forKey: "ds_commandTimeout") as? Double ?? 120
+        computerUseEnabled = d.object(forKey: "ds_computerUseEnabled") as? Bool ?? true
+        openclawAgentID = d.string(forKey: "ds_openclawAgentID") ?? "main"
+        computerUseTimeout = d.object(forKey: "ds_computerUseTimeout") as? Double ?? 300
+        webToolsEnabled = d.object(forKey: "ds_webToolsEnabled") as? Bool ?? true
+        mcpEnabled = d.object(forKey: "ds_mcpEnabled") as? Bool ?? true
+        skillsEnabled = d.object(forKey: "ds_skillsEnabled") as? Bool ?? true
+        skillExtraRoots = d.stringArray(forKey: "ds_skillExtraRoots") ?? []
+        tokenEconomyEnabled = d.object(forKey: "ds_tokenEconomyEnabled") as? Bool ?? true
+        backgroundScheduleEnabled = d.object(forKey: "ds_backgroundSchedule") as? Bool ?? false
     }
 }
 
@@ -177,24 +286,30 @@ enum ToolKind: String, CaseIterable, Codable {
     case runCommand  = "run_command"
     case grep        = "grep"
     case updatePlan  = "update_plan"
+    case computerUse = "computer_use"
+    case webFetch    = "web_fetch"
+    case webSearch   = "web_search"
 
     var sfSymbol: String {
         switch self {
-        case .readFile:   return "doc.text"
-        case .writeFile:  return "square.and.pencil"
-        case .editFile:   return "pencil.line"
-        case .listDir:    return "folder"
-        case .runCommand: return "terminal"
-        case .grep:       return "magnifyingglass"
-        case .updatePlan: return "checklist"
+        case .readFile:    return "doc.text"
+        case .writeFile:   return "square.and.pencil"
+        case .editFile:    return "pencil.line"
+        case .listDir:     return "folder"
+        case .runCommand:  return "terminal"
+        case .grep:        return "magnifyingglass"
+        case .updatePlan:  return "checklist"
+        case .computerUse: return "display"
+        case .webFetch:    return "globe"
+        case .webSearch:   return "magnifyingglass.circle"
         }
     }
 
     /// Whether this tool mutates state (file writes / shell). Used for permission checks.
     var isMutating: Bool {
         switch self {
-        case .writeFile, .editFile, .runCommand: return true
-        case .readFile, .listDir, .grep, .updatePlan: return false
+        case .writeFile, .editFile, .runCommand, .computerUse: return true
+        case .readFile, .listDir, .grep, .updatePlan, .webFetch, .webSearch: return false
         }
     }
 }
@@ -333,22 +448,28 @@ final class ToolInvocation: Identifiable {
         case .editFile:   return call.string("path") ?? "Edit file"
         case .listDir:    return call.string("path") ?? "."
         case .runCommand: return call.string("command") ?? "Run command"
-        case .grep:       return call.string("pattern") ?? "Search"
-        case .updatePlan: return "Update plan"
-        case nil:         return call.name
+        case .grep:        return call.string("pattern") ?? "Search"
+        case .updatePlan:  return "Update plan"
+        case .computerUse: return call.string("task").map { String($0.prefix(80)) } ?? "Computer use"
+        case .webFetch:    return call.string("url") ?? "Fetch URL"
+        case .webSearch:   return call.string("query") ?? "Web search"
+        case nil:          return call.name
         }
     }
 
     var verb: String {
         switch kind {
-        case .readFile:   return "读取"
-        case .writeFile:  return "写入"
-        case .editFile:   return "编辑"
-        case .listDir:    return "列目录"
-        case .runCommand: return "运行"
-        case .grep:       return "搜索"
-        case .updatePlan: return "更新计划"
-        case nil:         return "工具"
+        case .readFile:    return "读取"
+        case .writeFile:   return "写入"
+        case .editFile:    return "编辑"
+        case .listDir:     return "列目录"
+        case .runCommand:  return "运行"
+        case .grep:        return "搜索"
+        case .updatePlan:  return "更新计划"
+        case .computerUse: return "操控电脑"
+        case .webFetch:    return "抓取网页"
+        case .webSearch:   return "网络搜索"
+        case nil:          return "工具"
         }
     }
 

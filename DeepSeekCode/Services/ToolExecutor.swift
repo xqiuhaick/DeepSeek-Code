@@ -12,7 +12,10 @@ enum ToolExecutor {
         _ call: ToolCall,
         workspace: String?,
         permission: PermissionMode,
-        commandTimeout: TimeInterval = 120
+        commandTimeout: TimeInterval = 120,
+        threadID: UUID? = nil,
+        computerUseTimeout: TimeInterval = 300,
+        openclawAgentID: String = "main"
     ) async -> ToolResult {
         guard let kind = call.kind else {
             return ToolResult(success: false, llmText: "Unknown tool: \(call.name)",
@@ -32,9 +35,91 @@ enum ToolExecutor {
         case .listDir:    return listDir(call, workspace: workspace, permission: permission)
         case .grep:       return grep(call, workspace: workspace, permission: permission)
         case .runCommand: return await runCommand(call, workspace: workspace, timeout: commandTimeout)
+        case .computerUse:
+            return await computerUse(
+                call,
+                threadID: threadID,
+                timeout: computerUseTimeout,
+                agentID: openclawAgentID
+            )
+        case .webFetch:
+            guard let url = call.string("url") else {
+                return ToolResult(success: false, llmText: "Missing url.", summary: "缺少 URL", detail: nil, diffText: nil)
+            }
+            return await WebTools.fetch(urlString: url)
+        case .webSearch:
+            guard let query = call.string("query") else {
+                return ToolResult(success: false, llmText: "Missing query.", summary: "缺少查询", detail: nil, diffText: nil)
+            }
+            return await WebTools.search(query: query)
         case .updatePlan:
             return ToolResult(success: true, llmText: "Plan updated.", summary: "Plan updated", detail: nil, diffText: nil)
         }
+    }
+
+    /// Execute MCP dynamic tool (name format: mcp_<server>_<tool>).
+    static func executeMCP(_ call: ToolCall, workspace: String? = nil) async -> ToolResult {
+        let name = call.name
+        guard name.hasPrefix("mcp_") else {
+            return ToolResult(success: false, llmText: "Not an MCP tool: \(name)",
+                              summary: "非 MCP 工具", detail: nil, diffText: nil)
+        }
+        let (serverName, toolName): (String, String)
+        if let resolved = await MCPService.shared.resolveMCPTool(apiName: name) {
+            (serverName, toolName) = resolved
+        } else {
+            let rest = String(name.dropFirst(4))
+            guard let sep = rest.firstIndex(of: "_") else {
+                return ToolResult(success: false, llmText: "Invalid MCP tool name: \(name)",
+                                  summary: "无效 MCP 名称", detail: nil, diffText: nil)
+            }
+            serverName = String(rest[..<sep])
+            toolName = String(rest[rest.index(after: sep)...])
+        }
+        var args: [String: Any] = call.argumentDict
+        if let input = call.string("input"),
+           let data = input.data(using: .utf8),
+           let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            args = parsed
+        }
+        return await MCPService.shared.callTool(
+            serverName: serverName, toolName: toolName, arguments: args, workspace: workspace
+        )
+    }
+
+    // MARK: computer_use
+
+    private static func computerUse(
+        _ call: ToolCall,
+        threadID: UUID?,
+        timeout: TimeInterval,
+        agentID: String
+    ) async -> ToolResult {
+        guard let task = call.string("task"), !task.isEmpty else {
+            return ToolResult(success: false, llmText: "Missing task.",
+                              summary: "无任务", detail: nil, diffText: nil)
+        }
+        guard let threadID else {
+            return ToolResult(success: false, llmText: "Internal error: missing thread id.",
+                              summary: "内部错误", detail: nil, diffText: nil)
+        }
+        let result = await OpenClawService.runComputerUse(
+            task: task,
+            threadID: threadID,
+            agentID: agentID,
+            timeout: timeout
+        )
+        let summary = result.success
+            ? "Computer use · \(result.durationMs.map { "\($0)ms" } ?? "done")"
+            : "Computer use failed"
+        return ToolResult(
+            success: result.success,
+            llmText: result.text,
+            summary: summary,
+            detail: result.detail,
+            diffText: nil,
+            durationMs: result.durationMs
+        )
     }
 
     // MARK: Path resolution
@@ -249,16 +334,38 @@ enum ToolExecutor {
         func get() -> Bool { lock.lock(); defer { lock.unlock() }; return value }
     }
 
-    /// A work item that, if `process` is still running when it fires, marks the
-    /// flag and escalates SIGTERM → SIGKILL so a hung command can't stall the turn.
-    private static func makeTimeoutItem(process: Process, flag: TimeoutFlag) -> DispatchWorkItem {
-        DispatchWorkItem {
-            guard process.isRunning else { return }
-            flag.set()
-            process.terminate()   // SIGTERM
-            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
-                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+    /// Schedules a timeout that, if `process` is still running when it fires,
+    /// marks the flag and escalates SIGTERM → SIGKILL so a hung command can't
+    /// stall the turn. Wrapped in a Sendable type so @Sendable handlers can cancel it.
+    private final class TimeoutScheduler: @unchecked Sendable {
+        private let lock = NSLock()
+        private var workItem: DispatchWorkItem?
+
+        init(process: Process, flag: TimeoutFlag) {
+            let item = DispatchWorkItem {
+                guard process.isRunning else { return }
+                flag.set()
+                process.terminate()   // SIGTERM
+                DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                    if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                }
             }
+            workItem = item
+        }
+
+        func schedule(after delay: TimeInterval) {
+            lock.lock()
+            let item = workItem
+            lock.unlock()
+            guard let item else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay, execute: item)
+        }
+
+        func cancel() {
+            lock.lock()
+            workItem?.cancel()
+            workItem = nil
+            lock.unlock()
         }
     }
 
@@ -290,14 +397,14 @@ enum ToolExecutor {
                 }
 
                 let timedOut = TimeoutFlag()
-                let timeoutItem = makeTimeoutItem(process: process, flag: timedOut)
+                let timeoutScheduler = TimeoutScheduler(process: process, flag: timedOut)
                 if timeout > 0 {
-                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutItem)
+                    timeoutScheduler.schedule(after: timeout)
                 }
 
                 let data = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
-                timeoutItem.cancel()
+                timeoutScheduler.cancel()
 
                 var output = String(data: data, encoding: .utf8) ?? ""
                 if output.count > 16_000 {
@@ -364,7 +471,7 @@ enum ToolExecutor {
 
             let box = OutputBox()
             let timedOut = TimeoutFlag()
-            let timeoutItem = makeTimeoutItem(process: process, flag: timedOut)
+            let timeoutScheduler = TimeoutScheduler(process: process, flag: timedOut)
             let handle = pipe.fileHandleForReading
             handle.readabilityHandler = { fh in
                 let data = fh.availableData
@@ -374,7 +481,7 @@ enum ToolExecutor {
             }
 
             process.terminationHandler = { proc in
-                timeoutItem.cancel()
+                timeoutScheduler.cancel()
                 handle.readabilityHandler = nil
                 // Drain any bytes still buffered in the pipe after the process
                 // exited; otherwise the tail of fast/short commands is lost.
@@ -414,11 +521,11 @@ enum ToolExecutor {
             }
 
             if timeout > 0 {
-                DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutItem)
+                timeoutScheduler.schedule(after: timeout)
             }
 
             continuation.onTermination = { _ in
-                timeoutItem.cancel()
+                timeoutScheduler.cancel()
                 if process.isRunning { process.terminate() }
             }
         }

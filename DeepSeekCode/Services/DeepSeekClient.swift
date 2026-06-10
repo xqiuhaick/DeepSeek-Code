@@ -15,6 +15,14 @@ enum DeepSeekModel: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Short label for the composer model picker.
+    var shortDisplayName: String {
+        switch self {
+        case .flash: return "v4-flash"
+        case .pro:   return "v4-pro"
+        }
+    }
+
     var description: String {
         switch self {
         case .flash:    return "Fast, supports tools — best for agentic coding"

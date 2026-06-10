@@ -5,8 +5,7 @@
 	<!--
 	  The App Sandbox is intentionally disabled: DeepSeek Code is a developer agent
 	  that reads/writes project files and runs shell commands (builds, tests, git),
-	  which the sandbox forbids. This mirrors the original Electron app, which is
-	  also unsandboxed.
+	  which the sandbox forbids. This mirrors DeepSeek GUI, which is also unsandboxed.
 	-->
 	<key>com.apple.security.app-sandbox</key>
 	<false/>

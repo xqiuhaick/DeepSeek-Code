@@ -4,12 +4,13 @@ import Observation
 // MARK: - Recurrence
 
 /// How often a scheduled task fires. Kept deliberately simple (no full cron parser)
-/// while still covering the common cases the Electron app exposes.
+/// while still covering the common cases DeepSeek GUI exposes.
 enum Recurrence: Codable, Hashable {
     case everyMinutes(Int)
     case hourly
     case daily(hour: Int, minute: Int)
     case weekly(weekday: Int, hour: Int, minute: Int)   // weekday: 1 = Sunday … 7 = Saturday
+    case at(Date)   // one-shot at a specific time
 
     var label: String {
         switch self {
@@ -18,6 +19,10 @@ enum Recurrence: Codable, Hashable {
         case .daily(let h, let m):  return String(format: "每天 %02d:%02d", h, m)
         case .weekly(let wd, let h, let m):
             return "每\(Recurrence.weekdayName(wd)) " + String(format: "%02d:%02d", h, m)
+        case .at(let date):
+            let f = DateFormatter()
+            f.dateFormat = "yyyy-MM-dd HH:mm"
+            return "一次性 · \(f.string(from: date))"
         }
     }
 
@@ -41,7 +46,14 @@ enum Recurrence: Codable, Hashable {
             var comps = DateComponents(); comps.weekday = wd; comps.hour = h; comps.minute = m
             return calendar.nextDate(after: reference, matching: comps,
                                      matchingPolicy: .nextTime) ?? reference.addingTimeInterval(604_800)
+        case .at(let date):
+            return date > reference ? date : reference.addingTimeInterval(86_400 * 365)
         }
+    }
+
+    var isOneShot: Bool {
+        if case .at = self { return true }
+        return false
     }
 }
 

@@ -8,8 +8,8 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             categoryPane
-                .frame(width: 224)
-            Divider().opacity(0.35)
+                .frame(width: 300)
+            PanelDivider()
             detailPane
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -17,34 +17,50 @@ struct SettingsView: View {
     }
 
     private var categoryPane: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Button {
-                    appState.showSettingsPanel = false
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 12, weight: .medium))
-                        Text("返回应用")
-                            .font(.system(size: 13, weight: .medium))
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
+        VStack(spacing: 0) {
+            if !appState.showSidebar {
+                HStack {
+                    TrafficLightButtons()
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
                 .padding(.bottom, 4)
-
-                categorySection(title: "常用", items: primaryItems)
-                categorySection(title: "界面", items: appearanceItems)
-                categorySection(title: "高级", items: advancedItems)
             }
-            .padding(14)
+
+            Button {
+                appState.navigateBack()
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 14, weight: .regular))
+                        .frame(width: 18)
+                        .foregroundStyle(.secondary)
+                    Text("返回应用")
+                        .font(.system(size: 14, weight: .semibold))
+                    Spacer(minLength: 0)
+                }
+                .frame(height: 26)
+                .padding(.horizontal, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 18)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    categorySection(title: "常用", items: primaryItems)
+                    categorySection(title: "界面", items: appearanceItems)
+                    categorySection(title: "高级", items: advancedItems)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
+            }
+            .scrollContentBackground(.hidden)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.panelBackground)
+        .background(Theme.sheetBackground)
     }
 
     private var detailPane: some View {
@@ -63,6 +79,8 @@ struct SettingsView: View {
                     modelContent
                 case .advanced:
                     advancedContent
+                case .archive:
+                    archiveContent
                 }
             }
             .frame(maxWidth: 860, alignment: .leading)
@@ -207,6 +225,12 @@ struct SettingsView: View {
         }
     }
 
+    private var archiveContent: some View {
+        settingsCard(title: "归档对话") {
+            ArchiveSettingsPanel()
+        }
+    }
+
     private var advancedContent: some View {
         Group {
             settingsCard(title: "生成参数") {
@@ -247,6 +271,80 @@ struct SettingsView: View {
                 )
             }
 
+            settingsCard(title: "Computer Use (OpenClaw)") {
+                Toggle("启用 computer_use 工具", isOn: Binding(
+                    get: { appState.agentSettings.computerUseEnabled },
+                    set: { appState.agentSettings.computerUseEnabled = $0 }
+                ))
+                .toggleStyle(.switch)
+
+                dividerRow
+
+                settingsFieldRow(
+                    label: "OpenClaw Agent",
+                    detail: "对应 openclaw agent --agent 参数，默认 main。",
+                    text: Binding(
+                        get: { appState.agentSettings.openclawAgentID },
+                        set: { appState.agentSettings.openclawAgentID = $0 }
+                    ),
+                    placeholder: "main"
+                )
+
+                dividerRow
+
+                stepperRow(
+                    label: "操控超时 (秒)",
+                    detail: "单次 computer_use 交给 OpenClaw 的最长等待时间。",
+                    value: Binding(
+                        get: { Int(appState.agentSettings.computerUseTimeout) },
+                        set: { appState.agentSettings.computerUseTimeout = TimeInterval(max(30, $0)) }
+                    ),
+                    range: 30...900,
+                    step: 30
+                )
+
+                dividerRow
+
+                OpenClawStatusRow()
+            }
+
+            settingsCard(title: "通知") {
+                Toggle("对话完成时系统通知", isOn: Binding(
+                    get: { UserDefaults.standard.object(forKey: "ds_turnNotifications") as? Bool ?? true },
+                    set: { UserDefaults.standard.set($0, forKey: "ds_turnNotifications") }
+                ))
+                .toggleStyle(.switch)
+                Toggle("自动跟随 Dev URL 到浏览器", isOn: Binding(
+                    get: { UserDefaults.standard.object(forKey: "ds_autoFollowDevURL") as? Bool ?? true },
+                    set: { UserDefaults.standard.set($0, forKey: "ds_autoFollowDevURL") }
+                ))
+                .toggleStyle(.switch)
+            }
+
+            RuntimeDiagnosticsView()
+
+            settingsCard(title: "运行时与生态") {
+                Toggle("Token 经济（压缩工具结果）", isOn: Binding(
+                    get: { appState.agentSettings.tokenEconomyEnabled },
+                    set: { appState.agentSettings.tokenEconomyEnabled = $0 }
+                ))
+                .toggleStyle(.switch)
+                dividerRow
+                Toggle("Web 工具 (web_fetch / web_search)", isOn: Binding(
+                    get: { appState.agentSettings.webToolsEnabled },
+                    set: { appState.agentSettings.webToolsEnabled = $0 }
+                ))
+                .toggleStyle(.switch)
+            }
+
+            settingsCard(title: "MCP") {
+                MCPSettingsPanel()
+            }
+
+            settingsCard(title: "Skills") {
+                SkillSettingsPanel()
+            }
+
             settingsCard(title: "温度") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Temperature")
@@ -269,35 +367,16 @@ struct SettingsView: View {
     }
 
     private func categorySection(title: String, items: [SettingsCategory]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.tertiary)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 2)
+                .padding(.bottom, 4)
 
             ForEach(items, id: \.self) { item in
-                Button {
+                SettingsCategoryRow(item: item, isSelected: selection == item) {
                     selection = item
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: item.icon)
-                            .font(.system(size: 12, weight: .medium))
-                            .frame(width: 14)
-                        Text(item.title)
-                            .font(.system(size: 12, weight: .medium))
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .foregroundStyle(selection == item ? .primary : .secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(
-                        selection == item ? Color.primary.opacity(0.07) : .clear,
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    )
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -408,7 +487,7 @@ struct SettingsView: View {
     }
 
     private var primaryItems: [SettingsCategory] {
-        [.general, .model, .usage]
+        [.general, .model, .usage, .archive]
     }
 
     private var appearanceItems: [SettingsCategory] {
@@ -431,11 +510,47 @@ struct SettingsView: View {
     }
 }
 
+private struct SettingsCategoryRow: View {
+    let item: SettingsCategory
+    let isSelected: Bool
+    var action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: item.icon)
+                    .font(.system(size: 14, weight: .regular))
+                    .frame(width: 18)
+                    .foregroundStyle(.secondary)
+                Text(item.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .frame(height: 26)
+            .padding(.horizontal, 8)
+            .background(backgroundFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+
+    private var backgroundFill: Color {
+        if isSelected { return Theme.selectionFill }
+        if hovering { return Theme.hoverFill }
+        return .clear
+    }
+}
+
 enum SettingsCategory: Hashable {
     case general
     case usage
     case appearance
     case model
+    case archive
     case advanced
 
     var title: String {
@@ -448,6 +563,8 @@ enum SettingsCategory: Hashable {
             return "外观"
         case .model:
             return "模型与 API"
+        case .archive:
+            return "归档"
         case .advanced:
             return "高级"
         }
@@ -463,6 +580,8 @@ enum SettingsCategory: Hashable {
             return "主题与界面表现"
         case .model:
             return "默认模型和接口配置"
+        case .archive:
+            return "查看、恢复或删除已归档的对话"
         case .advanced:
             return "生成参数与调优选项"
         }
@@ -478,8 +597,53 @@ enum SettingsCategory: Hashable {
             return "paintbrush"
         case .model:
             return "cpu"
+        case .archive:
+            return "archivebox"
         case .advanced:
             return "slider.horizontal.3"
+        }
+    }
+}
+
+// MARK: - OpenClaw status
+
+private struct OpenClawStatusRow: View {
+    @State private var status = "检查中…"
+    @State private var isChecking = true
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "globe")
+                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("OpenClaw 状态")
+                    .font(.system(size: 13, weight: .medium))
+                Text(status)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Computer Use 需 Gateway 运行；Codex 模式下在 OpenClaw 执行 /codex computer-use install。")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer()
+            Button("刷新") { refresh() }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(isChecking)
+        }
+        .padding(.vertical, 4)
+        .task { refresh() }
+    }
+
+    private func refresh() {
+        isChecking = true
+        Task {
+            let message = await OpenClawService.gatewayStatusMessage()
+            await MainActor.run {
+                status = message
+                isChecking = false
+            }
         }
     }
 }
