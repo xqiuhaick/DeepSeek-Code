@@ -1,12 +1,36 @@
 # DeepSeek Code
 
-[English](./README.md) | 简体中文
+**Codex 风格的原生 macOS DeepSeek IDE**
 
-基于 SwiftUI 的原生 macOS 编程智能体。连接 DeepSeek API，在本地运行工具（读写文件、grep、Shell 命令），并集成计划模式、MCP、Skills、定时任务、手机/IM 桥接和变更审查——全部打包在一个原生应用中。
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
+
+DeepSeek Code 是用 **Swift/SwiftUI** 从零编写的原生 macOS 编程智能体 IDE。产品形态对标 **Cursor Codex** 式的 agent 工作流，功能与交互借鉴自 [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI)（**DeepseekIDE**）—— 但不再依赖 Electron，而是完全原生落地。
 
 > **免责声明：** 本项目为独立、非官方作品，与 DeepSeek 无任何隶属、背书或赞助关系。借鉴来源与第三方集成说明见 [ATTRIBUTION.md](./ATTRIBUTION.md)。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+## 项目定位
+
+### 与 DeepseekIDE 的关系
+
+| | [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI)（DeepseekIDE） | **DeepSeek Code**（本项目） |
+|---|---|---|
+| **技术栈** | Electron + Web UI | 原生 SwiftUI |
+| **平台** | macOS / Windows / Linux | macOS 26（推荐） |
+| **Agent 范式** | Codex 式工具循环 + 工作区 | 同款思路，Swift 独立重写 |
+| **源码** | MIT 开源 | MIT 开源（本仓库） |
+
+DeepSeek Code **不是** DeepseekIDE 的 fork，而是用 Swift 重新实现的 **Codex 风格 DeepSeek IDE**：保留 agent 读写信令、审批策略、计划模式、MCP/Skills、定时任务、手机桥接等核心体验，同时获得原生 macOS 的性能与界面质感。
+
+### Codex 风格体现在哪
+
+- **侧栏导航** — 新对话、搜索、插件、自动化、连接手机；单列图标 + 标签，类似 Codex 工作区切换
+- **浮动输入卡片** — 模型、审批模式、工作区上下文收在输入框内，而非散落菜单
+- **命令审批卡片** — 「是 / 始终允许 / 否并指导」交互式选项，而非生硬系统弹窗
+- **右侧工具轨** — 计划、变更、浏览器、终端可按会话并排切换
+- **⌘K 会话搜索** — Codex 式 quick switcher，快速跳转历史对话
+- **Token 用量热力图** — 会话级成本可视化，方便观察长任务 ROI
 
 ## 界面预览
 
@@ -180,4 +204,4 @@ DeepSeekCodeTests/            # 单元测试与集成测试
 
 MIT — 见 [LICENSE](./LICENSE)。
 
-部分产品设计灵感来自 [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI)，详情见 [ATTRIBUTION.md](./ATTRIBUTION.md)。
+**Codex 风格原生重写**的 DeepSeek IDE，产品设计灵感来自 [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI)（DeepseekIDE）。详情见 [ATTRIBUTION.md](./ATTRIBUTION.md)。

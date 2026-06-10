@@ -1,12 +1,36 @@
 # DeepSeek Code
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+**A Codex-style native macOS DeepSeek IDE**
 
-Native macOS coding agent built with SwiftUI. Connects to the DeepSeek API, runs local tools (read/write files, grep, shell commands), and ships plan mode, MCP, skills, scheduled tasks, phone/IM bridges, and change review — all in a single native app.
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
+
+DeepSeek Code is a **native macOS coding-agent IDE** built from scratch in **Swift/SwiftUI**. It follows a **Cursor Codex–style** agent workflow and draws product ideas from [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI) (**DeepseekIDE**) — reimplemented natively without Electron.
 
 > **Disclaimer:** This is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by DeepSeek. See [ATTRIBUTION.md](./ATTRIBUTION.md) for inspiration credits and third-party integration notes.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+## What is this?
+
+### Relationship to DeepseekIDE
+
+| | [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI) (DeepseekIDE) | **DeepSeek Code** (this repo) |
+|---|---|---|
+| **Stack** | Electron + Web UI | Native SwiftUI |
+| **Platforms** | macOS / Windows / Linux | macOS 26 (recommended) |
+| **Agent model** | Codex-style tool loop + workspace | Same paradigm, rewritten in Swift |
+| **License** | MIT | MIT (separate repository) |
+
+DeepSeek Code is **not** a fork of DeepseekIDE. It is a **Codex-style DeepSeek IDE** reimplemented in Swift: agent tool calling, approval policies, plan mode, MCP/skills, scheduled tasks, phone/IM bridges, and change review — with native macOS performance and polish.
+
+### Where the Codex-style UX shows up
+
+- **Sidebar navigation** — New chat, search, plugins, automation, phone connection; icon + label rows like a Codex workspace shell
+- **Floating composer card** — Model, approval mode, and workspace context live inside the input area
+- **Command approval cards** — Yes / always allow / no and guide the agent — interactive choices, not blunt system alerts
+- **Right tool rail** — Plan, changes, browser, and terminal panels per thread
+- **⌘K conversation search** — Codex-style quick switcher across chat history
+- **Token usage heatmap** — Per-session cost visibility for long-running agent tasks
 
 ## Screenshots
 
@@ -133,8 +157,6 @@ Test targets:
 
 ### Live API smoke test (optional)
 
-Verifies streaming against the real DeepSeek endpoint:
-
 ```bash
 DEEPSEEK_API_KEY=sk-your-key xcodebuild test \
   -scheme DeepSeekCode \
@@ -158,8 +180,6 @@ DeepSeekCode/
     ToolExecutor.swift        # Local tools
     MCPService.swift          # MCP server management
     SkillRuntime.swift        # Skills discovery & execution
-    PhoneConnectionService.swift
-    BackgroundScheduleService.swift
     ...
   Views/                      # SwiftUI UI
 DeepSeekCodeTests/            # Unit & integration tests
@@ -180,4 +200,4 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug reports and pull requests are welc
 
 MIT — see [LICENSE](./LICENSE).
 
-Inspired in part by [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI); details in [ATTRIBUTION.md](./ATTRIBUTION.md).
+A **Codex-style native reimplementation** inspired by [DeepSeek GUI](https://github.com/XingYu-Zhong/DeepSeek-GUI) (DeepseekIDE). Details in [ATTRIBUTION.md](./ATTRIBUTION.md).
