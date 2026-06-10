@@ -11,9 +11,10 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/screenshots/00-hero.png" width="820" alt="新对话主界面">
+  <img src="docs/screenshots/00-hero.png" width="400" alt="新对话主界面（浅色）">
+  <img src="docs/screenshots/00-hero-dark.png" width="400" alt="新对话主界面（深色）">
 </p>
-<p align="center"><em>新对话主界面：快捷入口、90 天用量热力图与工作区上下文。</em></p>
+<p align="center"><em>新对话主界面，支持浅色 / 深色模式：快捷入口、90 天用量热力图与工作区上下文。</em></p>
 
 <p align="center">
   <img src="docs/screenshots/01-browser.png" width="400" alt="内置浏览器">
