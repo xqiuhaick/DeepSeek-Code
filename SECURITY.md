@@ -13,7 +13,7 @@ Security fixes are applied to the latest code on the default branch and the late
 Report vulnerabilities privately via one of:
 
 - **GitHub Security Advisories** — use the repository's "Report a vulnerability" flow once the repo is public
-- **Maintainer contact** — add a private security contact email or GitHub handle here before publishing
+- **Email:** [qiuhaiarg@outlook.com](mailto:qiuhaiarg@outlook.com)
 
 When reporting, please include:
 
