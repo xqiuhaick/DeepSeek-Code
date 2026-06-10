@@ -16,41 +16,58 @@ struct GoalPanelView: View {
                 Divider()
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                TextField("长期目标…", text: $draft, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .lineLimit(3...8)
-                    .onAppear { draft = thread.goal ?? "" }
+            goalSection
+                .padding(12)
 
-                HStack {
-                    Button("保存") {
-                        thread.goal = draft.isEmpty ? nil : draft
-                        appState.persist()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    Button(thread.goalPaused ? "恢复" : "暂停") {
-                        thread.goalPaused.toggle()
-                        appState.persist()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    Button("清除") {
-                        draft = ""
-                        thread.goal = nil
-                        appState.persist()
-                    }
-                    .buttonStyle(.plain)
-                    .controlSize(.small)
-                }
-            }
-            .padding(12)
+            Divider().opacity(0.5)
 
-            Spacer(minLength: 0)
+            TodoPanelView(thread: thread, embeddedInGoal: true)
+                .frame(maxHeight: .infinity)
         }
         .modifier(RailPanelFrame(embeddedInRail: embeddedInRail, minWidth: 260, idealWidth: 280, maxWidth: 400))
         .background(Theme.panelBackground)
+    }
+
+    private var goalSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("长期目标")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+
+            TextField("描述本对话要达成的长期目标…", text: $draft, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .lineLimit(2...5)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(Theme.sidebarBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Theme.hairline, lineWidth: 1)
+                )
+                .onAppear { draft = thread.goal ?? "" }
+
+            HStack(spacing: 8) {
+                Button("保存") {
+                    thread.goal = draft.isEmpty ? nil : draft
+                    appState.persist()
+                }
+                .buttonStyle(ApprovalSecondaryButtonStyle())
+                Button(thread.goalPaused ? "恢复" : "暂停") {
+                    thread.goalPaused.toggle()
+                    appState.persist()
+                }
+                .buttonStyle(ApprovalSecondaryButtonStyle())
+                Button("清除") {
+                    draft = ""
+                    thread.goal = nil
+                    appState.persist()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var embeddedChrome: some View {
@@ -70,6 +87,12 @@ struct GoalPanelView: View {
                 Text("已暂停")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)
+            }
+
+            if !thread.todos.isEmpty {
+                Text("\(thread.todos.filter { $0.status == .completed }.count)/\(thread.todos.count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 0)

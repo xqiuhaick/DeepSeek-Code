@@ -61,9 +61,7 @@ final class AppState {
     /// Projects removed from the sidebar; threads may still reference these paths.
     var hiddenProjectPaths: Set<String> = []
 
-    /// Right-hand plan/tasks panel visibility (toggled from the toolbar).
-    var showPlanPanel: Bool = false
-    /// Right-hand "本轮变更" change-review panel visibility (mutually exclusive with the plan panel).
+    /// Right-hand "本轮变更" change-review panel visibility.
     var showChangesPanel: Bool = false
     /// Right-hand in-app browser for previewing local dev servers and HTML.
     var showBrowserPanel: Bool = false
@@ -220,7 +218,6 @@ final class AppState {
         func closeOthers(except: Set<String> = []) {
             if !except.contains("browser") { showBrowserPanel = false }
             if !except.contains("changes") { showChangesPanel = false }
-            if !except.contains("plan") { showPlanPanel = false }
             if !except.contains("review") { showReviewPanel = false }
             if !except.contains("goal") { showGoalPanel = false }
             if !except.contains("planDoc") { showPlanMarkdownPanel = false }
@@ -238,9 +235,9 @@ final class AppState {
             closeOthers(except: opening ? ["changes"] : [])
             showChangesPanel = opening
         } else if plan {
-            let opening = !showPlanPanel
-            closeOthers(except: opening ? ["plan"] : [])
-            showPlanPanel = opening
+            let opening = !showGoalPanel
+            closeOthers(except: opening ? ["goal"] : [])
+            showGoalPanel = opening
         } else if review {
             let opening = !showReviewPanel
             closeOthers(except: opening ? ["review"] : [])
@@ -311,9 +308,9 @@ final class AppState {
         }
     }
 
-    /// Panels opened from the title bar (plan / plan doc).
+    /// Panels opened from the title bar (plan doc only).
     var isTitleBarRightPanelOpen: Bool {
-        showPlanMarkdownPanel || showPlanPanel
+        showPlanMarkdownPanel
     }
 
     /// Tool currently expanded inside the right rail.
@@ -528,7 +525,7 @@ final class AppState {
         showBrowserPanel = true
         showFilePreviewPanel = false
         showChangesPanel = false
-        showPlanPanel = false
+        showGoalPanel = false
     }
 
     func closeSidePanel() {
@@ -1058,7 +1055,7 @@ final class AppState {
         showReviewPanel = true
         showRightToolRail = true
         showChangesPanel = false
-        showPlanPanel = false
+        showGoalPanel = false
         sendMessage(prompt, in: thread)
     }
 

@@ -7,6 +7,7 @@ import SwiftUI
 struct TodoPanelView: View {
     @Environment(AppState.self) private var appState
     @Bindable var thread: ChatThread
+    var embeddedInGoal: Bool = false
     @State private var newItem = ""
     @FocusState private var addFocused: Bool
 
@@ -38,13 +39,14 @@ struct TodoPanelView: View {
             addBar
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.sheetBackground)
+        .background(embeddedInGoal ? Theme.panelBackground : Theme.sheetBackground)
     }
 
     private var header: some View {
         HStack {
             Label("计划", systemImage: "checklist")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: embeddedInGoal ? 12 : 14, weight: .semibold))
+                .foregroundStyle(embeddedInGoal ? .secondary : .primary)
             Spacer()
             if !thread.todos.isEmpty {
                 Text("\(done)/\(thread.todos.count)")
@@ -52,8 +54,8 @@ struct TodoPanelView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(height: 50)
-        .padding(.horizontal, 16)
+        .frame(height: embeddedInGoal ? 36 : 50)
+        .padding(.horizontal, embeddedInGoal ? 12 : 16)
     }
 
     private var emptyState: some View {

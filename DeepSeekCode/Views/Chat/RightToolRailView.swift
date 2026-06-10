@@ -34,7 +34,7 @@ enum RightToolKind: String, CaseIterable, Identifiable {
         case .files:       return "浏览项目文件"
         case .browser:     return "打开网站"
         case .review:      return "查看变更与审查问题"
-        case .goal:        return "设定长期目标"
+        case .goal:        return "长期目标与任务计划"
         case .terminal:    return "运行 shell 命令"
         }
     }
@@ -123,9 +123,16 @@ struct RightToolRailView: View {
     }
 
     private func badge(for tool: RightToolKind) -> Int? {
-        guard tool == .review else { return nil }
-        let count = thread.changedFileCount + thread.reviewFindings.count
-        return count > 0 ? count : nil
+        switch tool {
+        case .review:
+            let count = thread.changedFileCount + thread.reviewFindings.count
+            return count > 0 ? count : nil
+        case .goal:
+            let open = thread.todos.filter { $0.status != .completed }.count
+            return open > 0 ? open : nil
+        default:
+            return nil
+        }
     }
 }
 

@@ -53,8 +53,6 @@ struct ChatView: View {
     private var titleBarRightPanelContent: some View {
         if appState.showPlanMarkdownPanel {
             PlanMarkdownPanelView(thread: thread)
-        } else if appState.showPlanPanel {
-            TodoPanelView(thread: thread)
         }
     }
 
